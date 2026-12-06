@@ -12,6 +12,13 @@ const BOARD_SPAN := 580.0
 const POINTS_PER_CELL := 10
 const POINTS_PER_LINE := 100
 const COMBO_BONUS := 25
+const FLASH_DURATION := 0.35
+
+const BG_TOP := Color(0.09, 0.08, 0.17)
+const BG_BOTTOM := Color(0.21, 0.11, 0.30)
+const PANEL_COLOR := Color(0.12, 0.13, 0.21)
+const EMPTY_COLOR := Color(0.17, 0.18, 0.27)
+const DOCK_COLOR := Color(0.13, 0.14, 0.22)
 
 const SHAPES := [
 	[Vector2i(0,0)],
@@ -29,25 +36,26 @@ const SHAPES := [
 ]
 
 const PALETTE := [
-	Color(0.95, 0.30, 0.40),
-	Color(0.30, 0.70, 0.95),
-	Color(0.40, 0.85, 0.50),
-	Color(0.95, 0.75, 0.30),
-	Color(0.70, 0.40, 0.95),
-	Color(0.95, 0.50, 0.30),
-	Color(0.30, 0.85, 0.80),
+	Color(1.00, 0.42, 0.42),
+	Color(0.36, 0.80, 1.00),
+	Color(0.45, 0.90, 0.55),
+	Color(1.00, 0.80, 0.30),
+	Color(0.75, 0.50, 1.00),
+	Color(1.00, 0.60, 0.30),
+	Color(0.30, 0.90, 0.85),
+	Color(1.00, 0.55, 0.80),
 ]
 
 # State
-var board := []          # board[y][x] = Color or null
+var board := []
 var score := 0
 var best_score := 0
 var lines_total := 0
 var combo := 0
 var game_over := false
 
-var current_shapes := [] # Array of Array[Vector2i]
-var shape_colors := []   # Array of Color
+var current_shapes := []
+var shape_colors := []
 
 var dragging_index := -1
 var dragging_pos := Vector2.ZERO
@@ -57,17 +65,27 @@ var mode := "classic"
 var time_left := 180.0
 var rng := RandomNumberGenerator.new()
 
+var flash_rows := []
+var flash_cols := []
+var flash_time := 0.0
+
+var gloss_box: StyleBoxFlat
+
 # Nodes
 @onready var score_label := $ScoreLabel
 @onready var best_label := $BestLabel
 @onready var lines_label := $LinesLabel
 @onready var timer_label := $TimerLabel
 @onready var game_over_panel := $GameOverPanel
-@onready var restart_button := $GameOverPanel/RestartButton
-@onready var home_button := $GameOverPanel/HomeButton
+@onready var restart_button := $GameOverPanel/Card/RestartButton
+@onready var home_button := $GameOverPanel/Card/HomeButton
+@onready var home_top_button := $HomeTopButton
 
 func _ready() -> void:
 	rng.randomize()
+	gloss_box = StyleBoxFlat.new()
+	gloss_box.bg_color = Color(1, 1, 1, 0.20)
+	gloss_box.set_corner_radius_all(7)
 	_init_board()
 	_load_save()
 
@@ -82,11 +100,38 @@ func _ready() -> void:
 
 	spawn_shapes()
 	update_labels()
-	queue_redraw()
-
+	_style_button(restart_button, Color(0.45, 0.90, 0.55))
+	_style_button(home_button, Color(0.36, 0.80, 1.00))
 	restart_button.pressed.connect(_on_restart)
 	home_button.pressed.connect(_on_home)
-	set_process(mode == "time" and not game_over)
+	_style_button(home_top_button, Color(0.36, 0.80, 1.00))
+	home_top_button.add_theme_font_size_override("font_size", 24)
+	home_top_button.pressed.connect(_on_home)
+	queue_redraw()
+	set_process(true)
+
+func _style_button(btn: Button, color: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(20)
+	sb.content_margin_left = 24
+	sb.content_margin_right = 24
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
+	sb.shadow_color = Color(0, 0, 0, 0.30)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 3)
+	btn.add_theme_stylebox_override("normal", sb)
+	var hover := sb.duplicate()
+	hover.bg_color = color.lightened(0.10)
+	btn.add_theme_stylebox_override("hover", hover)
+	var pressed := sb.duplicate()
+	pressed.bg_color = color.darkened(0.15)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", Color(0.07, 0.07, 0.12))
+	btn.add_theme_color_override("font_hover_color", Color(0.07, 0.07, 0.12))
+	btn.add_theme_color_override("font_pressed_color", Color(0.07, 0.07, 0.12))
+	btn.add_theme_font_size_override("font_size", 32)
 
 func _init_board() -> void:
 	board = []
@@ -103,6 +148,11 @@ func _process(delta: float) -> void:
 			time_left = 0.0
 			_end_game()
 		update_labels()
+	if flash_time > 0.0:
+		flash_time -= delta
+		if flash_time < 0.0:
+			flash_time = 0.0
+		queue_redraw()
 
 # ---------- Shape helpers ----------
 
@@ -121,7 +171,7 @@ func _shape_pixel_size(cells: Array) -> Vector2:
 	return Vector2(float(b.x - 1) * PITCH + CELL, float(b.y - 1) * PITCH + CELL)
 
 func _slot_rect(i: int) -> Rect2:
-	return Rect2(Vector2(30.0 + float(i) * 220.0, 860.0), Vector2(200.0, 200.0))
+	return Rect2(Vector2(30.0 + float(i) * 220.0, 840.0), Vector2(200.0, 240.0))
 
 func _shape_dock_origin(i: int) -> Vector2:
 	var cells: Array = current_shapes[i]
@@ -132,10 +182,17 @@ func _shape_dock_origin(i: int) -> Vector2:
 func spawn_shapes() -> void:
 	current_shapes = []
 	shape_colors = []
+	var used := []
 	for i in range(3):
 		var shape: Array = SHAPES[rng.randi() % SHAPES.size()]
 		current_shapes.append(shape)
-		shape_colors.append(PALETTE[rng.randi() % PALETTE.size()])
+		var ci: int = rng.randi() % PALETTE.size()
+		var tries := 0
+		while used.has(ci) and tries < 24:
+			ci = rng.randi() % PALETTE.size()
+			tries += 1
+		used.append(ci)
+		shape_colors.append(PALETTE[ci])
 
 # ---------- Placement logic ----------
 
@@ -186,6 +243,9 @@ func _clear_lines() -> void:
 			score += (total - 1) * 50
 		score += combo * COMBO_BONUS
 		lines_total += total
+		flash_rows = rows.duplicate()
+		flash_cols = cols.duplicate()
+		flash_time = FLASH_DURATION
 		for y in rows:
 			for x in range(BOARD_SIZE):
 				board[y][x] = null
@@ -213,8 +273,8 @@ func _end_game() -> void:
 	if game_over:
 		return
 	game_over = true
-	set_process(false)
 	game_over_panel.visible = true
+	$GameOverPanel/Card/FinalScore.text = "Score: " + str(score)
 	_save()
 
 # ---------- Input ----------
@@ -275,10 +335,39 @@ func _try_drop(pos: Vector2) -> void:
 
 # ---------- Drawing ----------
 
+func _round_rect(r: Rect2, color: Color, radius: float) -> void:
+	var rad: float = min(radius, min(r.size.x, r.size.y) * 0.5)
+	if rad <= 0.0:
+		draw_rect(r, color, true)
+		return
+	draw_rect(Rect2(r.position + Vector2(rad, 0.0), Vector2(r.size.x - 2.0 * rad, r.size.y)), color, true)
+	draw_rect(Rect2(r.position + Vector2(0.0, rad), Vector2(r.size.x, r.size.y - 2.0 * rad)), color, true)
+	draw_circle(r.position + Vector2(rad, rad), rad, color)
+	draw_circle(r.position + Vector2(r.size.x - rad, rad), rad, color)
+	draw_circle(r.position + Vector2(rad, r.size.y - rad), rad, color)
+	draw_circle(r.position + Vector2(r.size.x - rad, r.size.y - rad), rad, color)
+
+func _draw_cell(rect: Rect2, color: Color) -> void:
+	_round_rect(rect, color, 10.0)
+	var hi := Rect2(rect.position + Vector2(7, 6), Vector2(rect.size.x - 14.0, rect.size.y * 0.30))
+	draw_style_box(gloss_box, hi)
+
 func _draw() -> void:
-	# Full-screen background (drawn first so board sits on top)
-	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.07, 0.08, 0.11), true)
+	var sz := get_viewport_rect().size
+	var bands := 48
+	for i in range(bands):
+		var t := float(i) / float(bands)
+		var col := BG_TOP.lerp(BG_BOTTOM, t)
+		draw_rect(Rect2(0.0, t * sz.y, sz.x, sz.y / float(bands) + 1.0), col, true)
+
+	# Board panel with soft shadow
+	var panel := Rect2(BOARD_ORIGIN - Vector2(16, 16), Vector2(BOARD_SPAN + 32.0, BOARD_SPAN + 32.0))
+	_round_rect(Rect2(panel.position + Vector2(0, 7), panel.size), Color(0, 0, 0, 0.28), 28.0)
+	_round_rect(panel, PANEL_COLOR, 28.0)
+
 	_draw_board()
+	if flash_time > 0.0:
+		_draw_flash()
 	if dragging_index != -1 and dragging_index < current_shapes.size():
 		_draw_ghost(dragging_pos - grab_offset)
 	_draw_dock()
@@ -286,44 +375,51 @@ func _draw() -> void:
 		_draw_shape_at(current_shapes[dragging_index], dragging_pos - grab_offset, shape_colors[dragging_index], 1.0)
 
 func _draw_board() -> void:
-	# Board background
-	draw_rect(Rect2(BOARD_ORIGIN - Vector2(8, 8), Vector2(BOARD_SPAN + 16, BOARD_SPAN + 16)), Color(0.10, 0.11, 0.15), true)
 	for y in range(BOARD_SIZE):
 		for x in range(BOARD_SIZE):
 			var p := BOARD_ORIGIN + Vector2(float(x) * PITCH, float(y) * PITCH)
 			var rect := Rect2(p, Vector2(CELL, CELL))
 			if board[y][x] != null:
-				draw_rect(rect, board[y][x], true)
-				draw_rect(rect, Color(1, 1, 1, 0.15), false, 2.0)
+				_draw_cell(rect, board[y][x])
 			else:
-				draw_rect(rect, Color(0.18, 0.19, 0.24), true)
+				_round_rect(rect, EMPTY_COLOR, 10.0)
+
+func _draw_flash() -> void:
+	var a: float = (flash_time / FLASH_DURATION) * 0.65
+	var col := Color(1, 1, 1, a)
+	for y in flash_rows:
+		var p := BOARD_ORIGIN + Vector2(0.0, float(y) * PITCH)
+		_round_rect(Rect2(p, Vector2(BOARD_SPAN - (PITCH - CELL), CELL)), col, 10.0)
+	for x in flash_cols:
+		var p := BOARD_ORIGIN + Vector2(float(x) * PITCH, 0.0)
+		_round_rect(Rect2(p, Vector2(CELL, BOARD_SPAN - (PITCH - CELL))), col, 10.0)
 
 func _draw_ghost(org: Vector2) -> void:
 	var cells: Array = current_shapes[dragging_index]
 	var anchor := Vector2i(roundi((org.x - BOARD_ORIGIN.x) / PITCH), roundi((org.y - BOARD_ORIGIN.y) / PITCH))
 	var ok := _can_place(cells, anchor)
-	var col := Color(0.3, 0.9, 0.4, 0.45) if ok else Color(0.9, 0.3, 0.3, 0.45)
+	var col := Color(0.35, 0.95, 0.5, 0.45) if ok else Color(0.95, 0.35, 0.4, 0.45)
 	for c in cells:
 		var x: int = anchor.x + c.x
 		var y: int = anchor.y + c.y
 		if x >= 0 and x < BOARD_SIZE and y >= 0 and y < BOARD_SIZE:
 			var p := BOARD_ORIGIN + Vector2(float(x) * PITCH, float(y) * PITCH)
-			draw_rect(Rect2(p, Vector2(CELL, CELL)), col, true)
+			_round_rect(Rect2(p, Vector2(CELL, CELL)), col, 10.0)
 
 func _draw_dock() -> void:
 	for i in range(current_shapes.size()):
 		if i == dragging_index:
 			continue
 		var r := _slot_rect(i)
-		draw_rect(r, Color(0.12, 0.13, 0.17), true)
+		_round_rect(Rect2(r.position + Vector2(0, 5), r.size), Color(0, 0, 0, 0.22), 20.0)
+		_round_rect(r, DOCK_COLOR, 20.0)
 		_draw_shape_at(current_shapes[i], _shape_dock_origin(i), shape_colors[i], 1.0)
 
 func _draw_shape_at(cells: Array, org: Vector2, color: Color, alpha: float) -> void:
 	var c2 := Color(color.r, color.g, color.b, alpha)
 	for c in cells:
 		var p := org + Vector2(float(c.x) * PITCH, float(c.y) * PITCH)
-		draw_rect(Rect2(p, Vector2(CELL, CELL)), c2, true)
-		draw_rect(Rect2(p, Vector2(CELL, CELL)), Color(1, 1, 1, 0.18), false, 2.0)
+		_draw_cell(Rect2(p, Vector2(CELL, CELL)), c2)
 
 # ---------- UI / persistence ----------
 
@@ -344,11 +440,11 @@ func _on_restart() -> void:
 	combo = 0
 	lines_total = 0
 	time_left = 180.0
+	flash_time = 0.0
 	_init_board()
 	spawn_shapes()
 	update_labels()
 	queue_redraw()
-	set_process(mode == "time")
 
 func _on_home() -> void:
 	get_tree().change_scene_to_file("res://scenes/Home.tscn")
@@ -363,7 +459,6 @@ func _load_save() -> void:
 	f.close()
 	if data != null:
 		best_score = int(data.get("best_score", 0))
-		lines_total = 0
 
 func _save() -> void:
 	var f := FileAccess.open("user://savegame.json", FileAccess.WRITE)
