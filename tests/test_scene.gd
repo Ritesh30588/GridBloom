@@ -152,5 +152,32 @@ func _ready() -> void:
 	else:
 		print("PASS no-moves game over")
 
+	# TEST 11: pick from dock + drop on board actually places a shape
+	main._init_board()
+	main.game_over = false
+	main.score = 0
+	main.combo = 0
+	main.dragging_index = -1
+	main.current_shapes = [[Vector2i(0, 0), Vector2i(1, 0)]]
+	main.shape_colors = [Color(1, 1, 1)]
+	var slot: Rect2 = main._slot_rect(0)
+	main._try_pick(slot.get_center())
+	var picked: bool = main.dragging_index == 0
+	main._try_drop(Vector2(70.0, 190.0) + main.grab_offset)
+	var placed: bool = main.board[0][0] != null and main.board[0][1] != null and main.score == 20
+	if not (picked and placed):
+		print("FAIL drag-drop: picked=", picked, " placed=", placed, " score=", main.score)
+		failures += 1
+	else:
+		print("PASS drag-drop placement")
+
+	# TEST 12: audio stream loads from imported WAV
+	AudioManager.play("place", -6.0)
+	if not AudioManager._cache.has("place"):
+		print("FAIL audio load")
+		failures += 1
+	else:
+		print("PASS audio load")
+
 	print("TESTS_DONE failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)

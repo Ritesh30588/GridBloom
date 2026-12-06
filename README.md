@@ -11,7 +11,7 @@ Android portrait, offline, original code, visuals and sound effects.
 |------|--------|
 | Godot import (headless) | ✅ No errors |
 | Home / game scene run | ✅ No errors |
-| Logic tests (11 checks) | ✅ 11/11 PASS |
+| Logic tests (13 checks) | ✅ 13/13 PASS |
 | Classic / Time / Daily modes | ✅ Implemented |
 | Best score save/load | ✅ Implemented |
 | Original sound effects | ✅ 10 synthesized WAVs |
