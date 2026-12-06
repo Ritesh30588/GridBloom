@@ -22,11 +22,13 @@ const SHAKE_DURATION := 0.28
 const FLOAT_DURATION := 0.9
 const BANNER_DURATION := 1.0
 
-const BG_TOP := Color(0.09, 0.08, 0.17)
-const BG_BOTTOM := Color(0.21, 0.11, 0.30)
-const PANEL_COLOR := Color(0.12, 0.13, 0.21)
-const EMPTY_COLOR := Color(0.17, 0.18, 0.27)
-const DOCK_COLOR := Color(0.13, 0.14, 0.22)
+const BG_TOP := Color(0.04, 0.08, 0.18)
+const BG_BOTTOM := Color(0.10, 0.18, 0.30)
+const PANEL_COLOR := Color(0.05, 0.15, 0.13, 0.97)
+const EMPTY_COLOR := Color(0.10, 0.25, 0.20)
+const DOCK_COLOR := Color(0.07, 0.18, 0.15)
+const GOLD_TRIM := Color(1.0, 0.80, 0.34, 0.55)
+const SNOW_COLOR := Color(0.90, 0.95, 1.0)
 
 const SHAPES := [
 	[Vector2i(0,0)],
@@ -44,14 +46,14 @@ const SHAPES := [
 ]
 
 const PALETTE := [
-	Color(1.00, 0.42, 0.42),
-	Color(0.36, 0.80, 1.00),
-	Color(0.45, 0.90, 0.55),
-	Color(1.00, 0.80, 0.30),
-	Color(0.75, 0.50, 1.00),
-	Color(1.00, 0.60, 0.30),
-	Color(0.30, 0.90, 0.85),
-	Color(1.00, 0.55, 0.80),
+	Color(0.96, 0.28, 0.31),
+	Color(0.36, 0.82, 0.48),
+	Color(1.00, 0.79, 0.27),
+	Color(0.38, 0.73, 1.00),
+	Color(0.93, 0.94, 0.99),
+	Color(0.72, 0.48, 1.00),
+	Color(1.00, 0.55, 0.24),
+	Color(1.00, 0.58, 0.77),
 ]
 
 # State
@@ -94,6 +96,10 @@ var bombs_left := 1
 var shuffles_left := 1
 var no_moves := false
 
+# Christmas theme
+var bg_tex: Texture2D = null
+var snow := []
+
 # Nodes
 @onready var score_label := $ScoreLabel
 @onready var best_label := $BestLabel
@@ -108,6 +114,17 @@ var no_moves := false
 
 func _ready() -> void:
 	rng.randomize()
+	if ResourceLoader.exists("res://assets/images/xmas_bg.png"):
+		bg_tex = load("res://assets/images/xmas_bg.png")
+	for i in range(64):
+		snow.append([
+			rng.randf_range(0.0, 720.0),
+			rng.randf_range(0.0, 1280.0),
+			rng.randf_range(1.2, 4.4),
+			rng.randf_range(16.0, 54.0),
+			rng.randf_range(0.0, TAU),
+			rng.randf_range(0.16, 0.62),
+		])
 	gloss_box = StyleBoxFlat.new()
 	gloss_box.bg_color = Color(1, 1, 1, 0.20)
 	gloss_box.set_corner_radius_all(7)
@@ -125,13 +142,13 @@ func _ready() -> void:
 
 	spawn_shapes()
 	update_labels()
-	_style_button(restart_button, Color(0.45, 0.90, 0.55))
-	_style_button(home_button, Color(0.36, 0.80, 1.00))
-	_style_button(home_top_button, Color(0.36, 0.80, 1.00))
+	_style_button(restart_button, Color(0.36, 0.82, 0.48))
+	_style_button(home_button, Color(1.00, 0.78, 0.30))
+	_style_button(home_top_button, Color(1.00, 0.78, 0.30))
 	home_top_button.add_theme_font_size_override("font_size", 24)
-	_style_button(shuffle_button, Color(0.30, 0.90, 0.85))
+	_style_button(shuffle_button, Color(0.34, 0.82, 0.54))
 	style_power_button(shuffle_button)
-	_style_button(bomb_button, Color(1.00, 0.58, 0.30))
+	_style_button(bomb_button, Color(0.95, 0.32, 0.30))
 	style_power_button(bomb_button)
 	restart_button.pressed.connect(_on_restart)
 	home_button.pressed.connect(_on_home)
@@ -183,6 +200,18 @@ func _init_board() -> void:
 
 func _process(delta: float) -> void:
 	var dirty := false
+
+	for s in snow:
+		s[1] += s[3] * delta
+		s[0] += sin(Time.get_ticks_msec() / 1600.0 + s[4]) * 8.0 * delta
+		if s[1] > 1290.0:
+			s[1] = -12.0
+			s[0] = rng.randf_range(0.0, 720.0)
+		if s[0] < -12.0:
+			s[0] = 732.0
+		elif s[0] > 732.0:
+			s[0] = -12.0
+	dirty = true
 
 	if mode == "time" and not game_over:
 		time_left -= delta
@@ -627,11 +656,18 @@ func _draw_cell(rect: Rect2, color: Color) -> void:
 
 func _draw() -> void:
 	var sz := get_viewport_rect().size
-	var bands := 48
-	for i in range(bands):
-		var t := float(i) / float(bands)
-		var col := BG_TOP.lerp(BG_BOTTOM, t)
-		draw_rect(Rect2(0.0, t * sz.y, sz.x, sz.y / float(bands) + 1.0), col, true)
+
+	if bg_tex != null:
+		draw_texture_rect(bg_tex, Rect2(Vector2.ZERO, sz), false)
+	else:
+		var bands := 48
+		for i in range(bands):
+			var f := float(i) / float(bands)
+			var col := BG_TOP.lerp(BG_BOTTOM, f)
+			draw_rect(Rect2(0.0, f * sz.y, sz.x, sz.y / float(bands) + 1.0), col, true)
+
+	for s in snow:
+		draw_circle(Vector2(s[0], s[1]), s[2], Color(SNOW_COLOR.r, SNOW_COLOR.g, SNOW_COLOR.b, s[5]))
 
 	var offset := Vector2.ZERO
 	if shake_time > 0.0:
@@ -639,9 +675,10 @@ func _draw() -> void:
 		offset = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * shake_strength * k
 	draw_set_transform(offset, 0.0, Vector2.ONE)
 
-	# Board panel with soft shadow
+	# Board panel with soft shadow and a golden Christmas trim
 	var panel := Rect2(BOARD_ORIGIN - Vector2(16, 16), Vector2(BOARD_SPAN + 32.0, BOARD_SPAN + 32.0))
 	_round_rect(Rect2(panel.position + Vector2(0, 7), panel.size), Color(0, 0, 0, 0.28), 28.0)
+	_round_rect(Rect2(panel.position - Vector2(4, 4), panel.size + Vector2(8, 8)), GOLD_TRIM, 32.0)
 	_round_rect(panel, PANEL_COLOR, 28.0)
 
 	_draw_board()

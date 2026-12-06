@@ -1,9 +1,9 @@
 # GridBloom: Block Puzzle
 
 Original 10x10 block puzzle game built with Godot 4.x / GDScript.
-Android portrait, offline, original code, visuals and sound effects.
+Android portrait, offline, original code, visuals, sound effects and music.
 
-**Version 1.0.0** — "Juice + Sound"
+**Version 1.1.0 — Christmas Edition** 🎄
 
 ## Current Status (verified)
 
@@ -11,11 +11,13 @@ Android portrait, offline, original code, visuals and sound effects.
 |------|--------|
 | Godot import (headless) | ✅ No errors |
 | Home / game scene run | ✅ No errors |
-| Logic tests (13 checks) | ✅ 13/13 PASS |
+| Logic tests (14 checks) | ✅ 14/14 PASS |
 | Classic / Time / Daily modes | ✅ Implemented |
 | Best score save/load | ✅ Implemented |
-| Original sound effects | ✅ 10 synthesized WAVs |
-| Animations (pop, confetti, combo, shake) | ✅ Implemented |
+| Original sound effects | ✅ 12 synthesized WAVs |
+| Original Christmas music | ✅ 16s looping bell melody |
+| Christmas theme | ✅ Snow, tree, gifts, golden balls, star |
+| Animations (snow, pop, confetti, combo, shake) | ✅ Implemented |
 | Power-ups (Bomb, Shuffle) | ✅ Implemented |
 | Android debug APK (GitHub Actions) | ✅ Built & downloaded |
 | Play Store release AAB | ⏳ Not yet (needs release keystore) |
@@ -32,7 +34,18 @@ Android portrait, offline, original code, visuals and sound effects.
    the game waits for you instead of ending.
 6. Game over panel offers "Play Again" and "Home".
 
-Sound can be muted from the Home screen; the setting is saved.
+Sound and music can be muted separately on the Home screen; both settings are
+saved to `user://settings.cfg`.
+
+## Christmas Edition (v1.1)
+
+- Original Christmas night background with moon, stars and snowy hills
+- Animated snowfall on the menu and game board
+- Decorated tree, glowing star, baubles, wrapped gifts, golden-ball ornaments
+- Christmas logo with Santa hat and matching launcher icons
+- Festive text, candy-coloured pieces and a pine-green board with gold trim
+- Original looping bell melody plus a short jingle (all generated locally)
+- Separate **Sound** and **Music** toggles
 
 ## Run the automated tests
 
@@ -45,18 +58,19 @@ Expected output: `TESTS_DONE failures=0`.
 ## Project structure
 
 - `project.godot` — project config (720x1280 portrait, GL Compatibility)
-- `scenes/Home.tscn` — main menu + mode buttons + sound toggle
+- `scenes/Home.tscn` — Christmas menu + mode buttons + sound/music toggles
 - `scenes/Main.tscn` — game board scene
 - `scripts/main.gd` — game logic, drawing, animations, power-ups
-- `scripts/home.gd` — menu logic
-- `scripts/audio_manager.gd` — autoload: original SFX pool + mute setting
+- `scripts/home.gd` — menu logic, snow and decorations
+- `scripts/audio_manager.gd` — autoload: SFX pool, looping music, mute settings
 - `scripts/game_state.gd` — autoload: selected mode
-- `assets/audio/` — 10 original synthesized WAV effects
-- `assets/images/` — original logo and launcher icons
-- `tools/make_sfx.py` — regenerates all sound effects (stdlib only)
-- `tools/make_icon.ps1` — regenerates logo/icons
-- `tests/` — headless logic tests
-- `COMPETITOR_ANALYSIS.md` — online research + v1/v2 roadmap
+- `assets/audio/` — 12 original WAV effects + 16s Christmas theme
+- `assets/images/` — original Christmas logo, background and launcher icons
+- `tools/make_sfx.py` — regenerates all sound effects and music (stdlib only)
+- `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons
+- `tools/make_icon.ps1` — regenerates the original logo/icons
+- `tests/` — headless logic + audio tests
+- `COMPETITOR_ANALYSIS.md` — online research + v1/v1.1/v2 roadmap
 - `SCORING.md`, `MONETISATION.md`, `SETUP.md`, `GITHUB_APK.md`
 - `PLAYSTORE/privacy_policy.md`
 

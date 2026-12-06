@@ -6,8 +6,8 @@ config_version=5
 [application]
 
 config/name="GridBloom: Block Puzzle"
-config/version="1.0.0"
-config/icon="res://assets/images/logo.png"
+config/version="1.1.0"
+config/icon="res://assets/images/icon_xmas_512.png"
 run/main_scene="res://scenes/Home.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 

@@ -172,12 +172,23 @@ func _ready() -> void:
 		print("PASS drag-drop placement")
 
 	# TEST 12: audio stream loads from imported WAV
+	AudioManager.enabled = true
 	AudioManager.play("place", -6.0)
 	if not AudioManager._cache.has("place"):
 		print("FAIL audio load")
 		failures += 1
 	else:
 		print("PASS audio load")
+
+	# TEST 13: Christmas music loads and loops
+	AudioManager.music_enabled = true
+	AudioManager.start_music()
+	var music_stream = AudioManager._music_player.stream
+	if music_stream == null or music_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or music_stream.loop_end < 400000:
+		print("FAIL music load (stream=", music_stream, ", loop_end=", music_stream.loop_end if music_stream else -1, ")")
+		failures += 1
+	else:
+		print("PASS music load (loop_end=", music_stream.loop_end, ")")
 
 	print("TESTS_DONE failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)

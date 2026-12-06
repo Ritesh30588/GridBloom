@@ -17,10 +17,10 @@ offset_left = 0.0
 offset_top = 300.0
 offset_right = 720.0
 offset_bottom = 400.0
-theme_override_colors/font_color = Color(0.48, 0.95, 0.62, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.12, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 74
+theme_override_colors/font_color = Color(1, 0.84, 0.32, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.12, 0.06, 1)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 76
 text = "GridBloom"
 horizontal_alignment = 1
 
@@ -29,21 +29,38 @@ layout_mode = 0
 offset_left = 0.0
 offset_top = 400.0
 offset_right = 720.0
-offset_bottom = 445.0
-theme_override_colors/font_color = Color(0.80, 0.83, 0.92, 1)
-theme_override_font_sizes/font_size = 26
-text = "B L O C K   P U Z Z L E"
+offset_bottom = 442.0
+theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.22, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "C H R I S T M A S   E D I T I O N"
 horizontal_alignment = 1
 
 [node name="BestLabel" type="Label" parent="."]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 470.0
+offset_top = 474.0
 offset_right = 720.0
-offset_bottom = 512.0
+offset_bottom = 516.0
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.22, 1)
+theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 30
 text = "Best Score: 0"
+horizontal_alignment = 1
+
+[node name="MerryLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 520.0
+offset_right = 720.0
+offset_bottom = 556.0
+theme_override_colors/font_color = Color(1, 0.45, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.22, 0.03, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 23
+text = "Merry Christmas!"
 horizontal_alignment = 1
 
 [node name="ClassicButton" type="Button" parent="."]
@@ -79,7 +96,9 @@ offset_left = 0.0
 offset_top = 960.0
 offset_right = 720.0
 offset_bottom = 1000.0
-theme_override_colors/font_color = Color(0.72, 0.75, 0.85, 1)
+theme_override_colors/font_color = Color(0.80, 0.89, 1, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.22, 1)
+theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 22
 text = "Drag blocks to fill rows and columns"
 horizontal_alignment = 1
@@ -90,16 +109,27 @@ offset_left = 0.0
 offset_top = 1036.0
 offset_right = 720.0
 offset_bottom = 1072.0
-theme_override_colors/font_color = Color(0.60, 0.64, 0.78, 1)
-theme_override_font_sizes/font_size = 22
-text = "v1.0.0  •  Offline  •  Free"
+theme_override_colors/font_color = Color(1, 0.86, 0.50, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.22, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 21
+text = "v1.1.0  •  Merry Christmas!  •  Free"
 horizontal_alignment = 1
 
 [node name="SoundButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 250.0
+offset_left = 140.0
 offset_top = 1104.0
-offset_right = 470.0
+offset_right = 360.0
 offset_bottom = 1168.0
 theme_override_font_sizes/font_size = 22
 text = "Sound: ON"
+
+[node name="MusicButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 380.0
+offset_top = 1104.0
+offset_right = 580.0
+offset_bottom = 1168.0
+theme_override_font_sizes/font_size = 22
+text = "Music: ON"

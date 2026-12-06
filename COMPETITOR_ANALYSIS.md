@@ -102,7 +102,7 @@ Sources checked (public store listings, Dec 2026):
    and seasonal themes are planned for a later version.
 6. **Let players mute.** Home screen has a persistent Sound ON/OFF toggle.
 
-### v1 (this build) — "Juice + Sound"
+### v1 (shipped) — "Juice + Sound"
 
 - 10 original synthesized WAV effects (pick, place, invalid, clear, combo, bomb,
   shuffle, game over, UI click, power-up)
@@ -113,7 +113,28 @@ Sources checked (public store listings, Dec 2026):
 - Sound toggle stored in `user://settings.cfg`
 - Version name `1.0.0` (version code 1)
 
-### v2 roadmap — Candy Crush-style effects
+### v1.1 (current) — "Christmas Edition"
+
+Seasonal updates are a proven retention hook in this genre (Blockudoku seasonal
+postcards, Block Blast event skins), so v1.1 is a self-contained festive update:
+
+- Original Christmas night background: moon glow, aurora ribbons, stars, snowy
+  hills and pine silhouettes
+- Animated falling snow on both Home and game screens
+- Decorated Christmas tree with a glowing golden star, twinkling baubles,
+  wrapped gift boxes, and swaying golden-ball ornaments
+- Christmas logo with a Santa hat and snowflakes, plus matching launcher icons
+- New text: "Christmas Edition", "Merry Christmas!", festive version label
+- Candy-cane palette for pieces and a pine-green board with a golden trim
+- Original 16-second looping bell melody (`xmas_theme.wav`), composed for
+  GridBloom, plus a short jingle; separate Music ON/OFF toggle
+- Animations: snow, logo bob, drifting ornaments, pulsing star, twinkling icons
+- Version name `1.1.0` (version code 2)
+
+### v2 roadmap — paused
+
+The user chose to ship the Christmas edition first and pause the Candy Crush-style
+v2. Planned items remain:
 
 - Colour bomb: tap a block colour to clear every block of that colour
 - Striped / rocket blocks: clear a full row or column when matched
@@ -123,7 +144,6 @@ Sources checked (public store listings, Dec 2026):
 - Haptic feedback (short vibration on clear, stronger on combo)
 - Optional "Reduce effects" setting (direct response to Blockudoku reviews)
 - Candy-style level map, achievements and daily streak rewards
-- Soft background music loop with separate music/SFX volume sliders
 
 All effects above will be original implementations and original art/audio.
 

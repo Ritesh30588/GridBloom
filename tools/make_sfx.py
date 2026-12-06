@@ -193,6 +193,77 @@ def sfx_power():
     save("power", b, 0.80)
 
 
+def music_xmas():
+    """Original looping Christmas bell melody (composed for GridBloom)."""
+    bpm = 120.0
+    beat = 60.0 / bpm
+    bars = 8
+    dur = bars * 4.0 * beat
+    b = new_buf(dur)
+
+    # Warm pad: C - Am - F - G, repeated twice
+    chords = [
+        (261.63, 329.63, 392.00),  # C
+        (220.00, 261.63, 329.63),  # Am
+        (174.61, 220.00, 261.63),  # F
+        (196.00, 246.94, 293.66),  # G
+    ]
+    for bar in range(bars):
+        root, third, fifth = chords[bar % 4]
+        st = bar * 4.0 * beat
+        for f in (root * 0.5, third * 0.5, fifth * 0.5):
+            add_sine(b, st, 4.0 * beat, f, None, 0.085,
+                     attack=0.28, release=0.55,
+                     harmonics=(1.0, 0.20, 0.09))
+
+    # Original bell melody, one bar per chord
+    melody = [
+        # C
+        [(659.25, 0.0, 0.9), (783.99, 1.0, 0.9), (1046.50, 2.0, 0.9), (783.99, 3.0, 0.9)],
+        # Am
+        [(880.00, 0.0, 0.9), (1046.50, 1.0, 0.9), (1318.51, 2.0, 0.9), (1046.50, 3.0, 1.4)],
+        # F
+        [(698.46, 0.0, 0.9), (880.00, 1.0, 0.9), (1046.50, 2.0, 0.9), (880.00, 3.0, 0.9)],
+        # G
+        [(783.99, 0.0, 0.9), (987.77, 1.0, 0.9), (1174.66, 2.0, 0.9), (987.77, 3.0, 1.4)],
+        # C (higher variation)
+        [(1046.50, 0.0, 0.8), (1318.51, 1.0, 0.8), (1567.98, 2.0, 1.2), (1318.51, 3.4, 0.6)],
+        # Am
+        [(880.00, 0.0, 0.8), (1046.50, 1.0, 0.8), (1318.51, 2.0, 1.2), (1046.50, 3.4, 0.6)],
+        # F
+        [(698.46, 0.0, 0.8), (880.00, 1.0, 0.8), (1046.50, 2.0, 1.0), (1396.91, 3.0, 1.0)],
+        # G -> resolve to C
+        [(1174.66, 0.0, 0.7), (987.77, 1.0, 0.7), (783.99, 2.0, 0.7), (659.25, 3.0, 0.9)],
+    ]
+    for bar in range(bars):
+        st = bar * 4.0 * beat
+        for f, beat_off, length in melody[bar]:
+            add_sine(b, st + beat_off * beat, length * beat, f, None, 0.20,
+                     attack=0.004, release=length * beat * 0.8,
+                     harmonics=(1.0, 0.40, 0.18, 0.07))
+
+    # Sleigh-bell shimmer on every beat
+    for i in range(bars * 4):
+        st = i * beat
+        add_noise(b, st, 0.07, 0.030, lowpass=0.92, decay=7.0, attack=0.001)
+        add_sine(b, st, 0.10, 3100.0, None, 0.020,
+                 attack=0.001, release=0.09, harmonics=(1.0, 0.25))
+
+    save("xmas_theme", b, 0.55)
+
+
+def sfx_jingle():
+    b = new_buf(1.10)
+    notes = [(783.99, 0.00), (1046.50, 0.14), (1318.51, 0.28), (1567.98, 0.42)]
+    for f, st in notes:
+        add_sine(b, st, 0.42, f, None, 0.24, attack=0.003, release=0.30,
+                 harmonics=(1.0, 0.35, 0.15))
+    for i in range(6):
+        add_sine(b, 0.42 + i * 0.04, 0.18, 2400 + i * 220, None, 0.04,
+                 attack=0.002, release=0.12, harmonics=(1.0,))
+    save("jingle", b, 0.72)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sfx_pick()
@@ -205,6 +276,8 @@ def main():
     sfx_gameover()
     sfx_click()
     sfx_power()
+    sfx_jingle()
+    music_xmas()
 
 
 if __name__ == "__main__":
