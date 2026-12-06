@@ -12,6 +12,8 @@ build/
 # CI generated
 debug.keystore
 export_credentials.cfg
+export.log
+export-log.txt
 
 # OS
 Thumbs.db

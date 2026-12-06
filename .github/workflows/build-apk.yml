@@ -9,12 +9,13 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build Debug APK
     runs-on: ubuntu-latest
-    # Create this environment in GitHub Settings > Environments and add
-    # "Required reviewers" to get an approval gate before building.
     environment: apk-build
     container:
       image: barichello/godot-ci:4.7.2
@@ -22,8 +23,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Show Godot version
-        run: godot --version
+      - name: Show environment
+        run: |
+          godot --version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "JAVA_HOME=$JAVA_HOME"
+          ls -la /root/.local/share/godot/export_templates || true
+          ls -la ~/.local/share/godot/export_templates || true
 
       - name: Install export templates
         run: |
@@ -49,11 +56,12 @@ jobs:
       - name: Export APK
         run: |
           mkdir -v -p build
-          godot --headless --path . --export-debug "Android" build/GridBloom.apk
+          set -o pipefail
+          godot --headless --path . --export-debug "Android" build/GridBloom.apk 2>&1 | tee export.log
 
       - name: Verify APK exists
         run: |
-          ls -lh build/
+          ls -lh build/ || true
           test -f build/GridBloom.apk
 
       - name: Upload APK artifact
@@ -62,3 +70,20 @@ jobs:
           name: GridBloom-debug-apk
           path: build/GridBloom.apk
           if-no-files-found: error
+
+      - name: Publish export log to ci-logs branch
+        if: always()
+        run: |
+          {
+            echo "## Export log (run $GITHUB_RUN_ID)"
+            echo '```'
+            tail -n 300 export.log 2>/dev/null || echo "no export.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -B ci-logs
+          tail -n 500 export.log > export-log.txt 2>/dev/null || echo "no export.log" > export-log.txt
+          git add -f export-log.txt
+          git commit -m "CI export log for run $GITHUB_RUN_ID" || true
+          git push -f origin ci-logs || true
