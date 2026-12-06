@@ -19,6 +19,9 @@ jobs:
     environment: apk-build
     container:
       image: barichello/godot-ci:4.7.2
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@v4
