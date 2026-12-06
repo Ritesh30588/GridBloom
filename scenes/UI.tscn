@@ -1,0 +1,35 @@
+[gd_scene load_steps=1 format=3 uid="uid://ui_scene"]
+
+[node name="UI" type="Control"]
+anchors_preset = 15
+anchor_left = 0.0
+anchor_right = 1.0
+anchor_top = 0.0
+anchor_bottom = 1.0
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+
+[node name="UI/ScoreLabel" type="Label" parent="."]
+position = Vector2(30, 30)
+text = "Score: 0"
+custom_colors/font_color = Color(1, 1, 1, 1)
+font_size = 32
+
+[node name="UI/BestLabel" type="Label" parent="."]
+position = Vector2(30, 70)
+text = "Best: 0"
+custom_colors/font_color = Color(1, 1, 1, 1)
+font_size = 24
+
+[node name="UI/LinesLabel" type="Label" parent="."]
+position = Vector2(30, 110)
+text = "Lines: 0"
+custom_colors/font_color = Color(1, 1, 1, 1)
+font_size = 24
+
+[node name="UI/PauseButton" type="Button" parent="."]
+position = Vector2(640, 30)
+size = Vector2(50, 50)
+text = "II"

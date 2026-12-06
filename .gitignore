@@ -1,0 +1,18 @@
+# Godot
+.godot/
+*.tmp
+*.translation
+
+# Build output
+build/
+*.apk
+*.aab
+*.pck
+
+# CI generated
+debug.keystore
+export_credentials.cfg
+
+# OS
+Thumbs.db
+.DS_Store
