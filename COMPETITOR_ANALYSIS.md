@@ -7,7 +7,7 @@
 
 | Mechanic | Observation | Certainty |
 |----------|-------------|-----------|
-| Board | 10x10 grid, square cells | High |
+| Board | 8x8 grid, square cells (Play Store listing, Dec 2026) | High |
 | Shapes | Polyominoes made of 1-7 cells; 3 shapes shown at a time | High |
 | Interaction | Drag a shape from the bottom area onto the board; release to place | High |
 | Placement rules | Shape must fit entirely within empty cells; cannot overlap existing blocks | High |
@@ -47,7 +47,7 @@ These are labelled uncertain and will be independently designed, not copied.
 
 | Feature | Block Blast | GridBloom |
 |---------|-------------|-----------|
-| Board size | 10x10 | 10x10 |
+| Board size | 8x8 | 10x10 (deliberate original choice) |
 | Shapes on screen | 3 | 3 |
 | Drag-and-drop | Yes | Yes (with ghost preview) |
 | Row/column clear | Yes | Yes (simultaneous supported) |
@@ -62,13 +62,72 @@ These are labelled uncertain and will be independently designed, not copied.
 
 1. **Daily Challenge** — deterministic daily seed, same puzzle for all players on a given day.
 2. **3-Minute Time Challenge** — score as much as possible in 180 seconds.
-3. **Daily Streak** — track consecutive days played; streak rewards.
-4. **Unlockable Colour Themes** — original themes (Ocean, Sunset, Forest, Neon, etc.) unlocked by milestones.
-5. **Combo System** — consecutive line clears increase combo multiplier.
-6. **Simultaneous Clear Bonus** — clearing rows and columns together gives extra points.
-7. **Offline-First** — Classic Mode fully playable without ads or internet.
+3. **Combo System** — consecutive line clears increase combo multiplier.
+4. **Simultaneous Clear Bonus** — clearing rows and columns together gives extra points.
+5. **Offline-First** — Classic Mode fully playable without ads or internet.
+6. **Feedback-first design (v1)** — original SFX, confetti, pop animation, combo banner.
+7. **Power-ups (v1)** — one free Bomb and one Shuffle per game.
+8. **Planned** — daily streak, unlockable colour themes, Candy Crush-style powers (v2).
 
-## 5. Implementation Notes
+## 5. 2026 Online Research Update (v1)
+
+Sources checked (public store listings, Dec 2026):
+- Block Blast! — HungryStudio, Google Play (4.6★, 1B+ downloads)
+- Blockudoku® — Easybrain, Google Play (4.4★, 100M+ downloads)
+- Wood Block Puzzle / Woodoku family — Google Play search results
+- 1010! — classic 10x10 genre reference
+
+### What top block-puzzle games have in common
+
+| Game | Board | Core hook | Feedback / juice | Retention |
+|------|-------|-----------|------------------|-----------|
+| Block Blast! | 8x8 | 3 pieces, combo clears | "satisfying clearing effects", smooth controls | Daily challenges, events, skins |
+| Blockudoku® | 9x9 | block puzzle + sudoku lines/squares | combos, streaks, block blast animations | Daily challenges, seasonal postcards, tournaments |
+| Woodoku / Wood Block | 9x9 | wood theme, relaxing | gentle animations, sounds | daily challenges, no time limit |
+| 1010! | 10x10 | 3 pieces, minimalist | simple pop/clear feedback | high-score chase |
+
+### Key insights we applied in v1
+
+1. **Instant feedback is the genre's magic.** Every pick, placement, invalid drop,
+   clear and combo now has its own original sound. Clearing also triggers confetti,
+   a flash, a combo banner and a short screen shake.
+2. **Do not over-animate.** A top review of Blockudoku complains that "+1" on every
+   cell became "visually busy" and distracting. GridBloom shows only one floating
+   score per move, plus a short banner - feedback without clutter.
+3. **Power-ups reduce frustration.** Bomb (clear 3x3) and Shuffle (new pieces) each
+   have one free use per game, with their own sound and particle burst.
+4. **Keep it offline and instant.** No login, no timer in Classic, best score saved
+   locally. Matches the "offline games" positioning of Block Blast.
+5. **Daily + streak hooks matter.** Daily Challenge already exists; streak display
+   and seasonal themes are planned for a later version.
+6. **Let players mute.** Home screen has a persistent Sound ON/OFF toggle.
+
+### v1 (this build) — "Juice + Sound"
+
+- 10 original synthesized WAV effects (pick, place, invalid, clear, combo, bomb,
+  shuffle, game over, UI click, power-up)
+- Placement pop animation, glossy blocks
+- Confetti particles, line flash, floating score, combo banner
+- Subtle screen shake on big clears, gentle shake on game over
+- Bomb power-up (3x3 blast) + Shuffle power-up (new set of pieces)
+- Sound toggle stored in `user://settings.cfg`
+- Version name `1.0.0` (version code 1)
+
+### v2 roadmap — Candy Crush-style effects
+
+- Colour bomb: tap a block colour to clear every block of that colour
+- Striped / rocket blocks: clear a full row or column when matched
+- Wrapped bomb: 3x3 explosion with a delayed second blast
+- Chain reactions and cascade scoring with escalating pitch
+- Rainbow trail / colour splash / jelly shine effects on clears
+- Haptic feedback (short vibration on clear, stronger on combo)
+- Optional "Reduce effects" setting (direct response to Blockudoku reviews)
+- Candy-style level map, achievements and daily streak rewards
+- Soft background music loop with separate music/SFX volume sliders
+
+All effects above will be original implementations and original art/audio.
+
+## 6. Implementation Notes
 
 - All mechanics are independently implemented; no proprietary code or assets are used.
 - Visuals, sounds, and UI are original creations.

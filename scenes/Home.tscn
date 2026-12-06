@@ -83,3 +83,23 @@ theme_override_colors/font_color = Color(0.72, 0.75, 0.85, 1)
 theme_override_font_sizes/font_size = 22
 text = "Drag blocks to fill rows and columns"
 horizontal_alignment = 1
+
+[node name="VersionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 1036.0
+offset_right = 720.0
+offset_bottom = 1072.0
+theme_override_colors/font_color = Color(0.60, 0.64, 0.78, 1)
+theme_override_font_sizes/font_size = 22
+text = "v1.0.0  •  Offline  •  Free"
+horizontal_alignment = 1
+
+[node name="SoundButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 250.0
+offset_top = 1104.0
+offset_right = 470.0
+offset_bottom = 1168.0
+theme_override_font_sizes/font_size = 22
+text = "Sound: ON"

@@ -1,7 +1,10 @@
 extends Control
 
-# GridBloom: Block Puzzle — Complete game (single-file logic)
+# GridBloom: Block Puzzle — v1.0
 # Godot 4.x / GDScript
+#
+# v1 additions: original SFX, placement pop, confetti, floating score,
+# combo banner, subtle screen shake, Bomb + Shuffle power-ups.
 
 const BOARD_SIZE := 10
 const CELL := 52.0
@@ -13,6 +16,11 @@ const POINTS_PER_CELL := 10
 const POINTS_PER_LINE := 100
 const COMBO_BONUS := 25
 const FLASH_DURATION := 0.35
+
+const POP_DURATION := 0.24
+const SHAKE_DURATION := 0.28
+const FLOAT_DURATION := 0.9
+const BANNER_DURATION := 1.0
 
 const BG_TOP := Color(0.09, 0.08, 0.17)
 const BG_BOTTOM := Color(0.21, 0.11, 0.30)
@@ -71,6 +79,21 @@ var flash_time := 0.0
 
 var gloss_box: StyleBoxFlat
 
+# Juice / feedback
+var place_pops := {}          # cell key -> elapsed seconds
+var particles := []           # {pos, vel, color, life, max, size}
+var floaters := []            # {text, pos, color, life, max}
+var combo_text := ""
+var combo_time := 0.0
+var shake_time := 0.0
+var shake_strength := 0.0
+
+# Power-ups
+var bomb_mode := false
+var bombs_left := 1
+var shuffles_left := 1
+var no_moves := false
+
 # Nodes
 @onready var score_label := $ScoreLabel
 @onready var best_label := $BestLabel
@@ -80,6 +103,8 @@ var gloss_box: StyleBoxFlat
 @onready var restart_button := $GameOverPanel/Card/RestartButton
 @onready var home_button := $GameOverPanel/Card/HomeButton
 @onready var home_top_button := $HomeTopButton
+@onready var shuffle_button := $ShuffleButton
+@onready var bomb_button := $BombButton
 
 func _ready() -> void:
 	rng.randomize()
@@ -102,13 +127,23 @@ func _ready() -> void:
 	update_labels()
 	_style_button(restart_button, Color(0.45, 0.90, 0.55))
 	_style_button(home_button, Color(0.36, 0.80, 1.00))
-	restart_button.pressed.connect(_on_restart)
-	home_button.pressed.connect(_on_home)
 	_style_button(home_top_button, Color(0.36, 0.80, 1.00))
 	home_top_button.add_theme_font_size_override("font_size", 24)
+	_style_button(shuffle_button, Color(0.30, 0.90, 0.85))
+	style_power_button(shuffle_button)
+	_style_button(bomb_button, Color(1.00, 0.58, 0.30))
+	style_power_button(bomb_button)
+	restart_button.pressed.connect(_on_restart)
+	home_button.pressed.connect(_on_home)
 	home_top_button.pressed.connect(_on_home)
+	shuffle_button.pressed.connect(_on_shuffle_pressed)
+	bomb_button.pressed.connect(_on_bomb_pressed)
+	_update_power_buttons()
 	queue_redraw()
 	set_process(true)
+
+func style_power_button(btn: Button) -> void:
+	btn.add_theme_font_size_override("font_size", 26)
 
 func _style_button(btn: Button, color: Color) -> void:
 	var sb := StyleBoxFlat.new()
@@ -128,9 +163,14 @@ func _style_button(btn: Button, color: Color) -> void:
 	var pressed := sb.duplicate()
 	pressed.bg_color = color.darkened(0.15)
 	btn.add_theme_stylebox_override("pressed", pressed)
+	var disabled := sb.duplicate()
+	disabled.bg_color = Color(0.28, 0.30, 0.38)
+	disabled.shadow_size = 0
+	btn.add_theme_stylebox_override("disabled", disabled)
 	btn.add_theme_color_override("font_color", Color(0.07, 0.07, 0.12))
 	btn.add_theme_color_override("font_hover_color", Color(0.07, 0.07, 0.12))
 	btn.add_theme_color_override("font_pressed_color", Color(0.07, 0.07, 0.12))
+	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.65, 0.72))
 	btn.add_theme_font_size_override("font_size", 32)
 
 func _init_board() -> void:
@@ -142,16 +182,66 @@ func _init_board() -> void:
 		board.append(row)
 
 func _process(delta: float) -> void:
+	var dirty := false
+
 	if mode == "time" and not game_over:
 		time_left -= delta
 		if time_left <= 0.0:
 			time_left = 0.0
 			_end_game()
 		update_labels()
+
 	if flash_time > 0.0:
 		flash_time -= delta
 		if flash_time < 0.0:
 			flash_time = 0.0
+		dirty = true
+
+	if not place_pops.is_empty():
+		for key in place_pops.keys():
+			place_pops[key] += delta
+			if place_pops[key] >= POP_DURATION:
+				place_pops.erase(key)
+		dirty = true
+
+	if not particles.is_empty():
+		for i in range(particles.size() - 1, -1, -1):
+			var p = particles[i]
+			p["life"] -= delta
+			if p["life"] <= 0.0:
+				particles.remove_at(i)
+				continue
+			p["vel"] = p["vel"] + Vector2(0.0, 720.0 * delta)
+			p["pos"] = p["pos"] + p["vel"] * delta
+		dirty = true
+
+	if not floaters.is_empty():
+		for i in range(floaters.size() - 1, -1, -1):
+			var f = floaters[i]
+			f["life"] -= delta
+			if f["life"] <= 0.0:
+				floaters.remove_at(i)
+				continue
+			f["pos"] = f["pos"] + Vector2(0.0, -46.0 * delta)
+		dirty = true
+
+	if combo_time > 0.0:
+		combo_time -= delta
+		if combo_time <= 0.0:
+			combo_time = 0.0
+			combo_text = ""
+		dirty = true
+
+	if shake_time > 0.0:
+		shake_time -= delta
+		if shake_time < 0.0:
+			shake_time = 0.0
+		dirty = true
+
+	if bomb_mode:
+		dirty = true
+
+	if dirty:
 		queue_redraw()
 
 # ---------- Shape helpers ----------
@@ -211,6 +301,7 @@ func _place_shape(cells: Array, anchor: Vector2i, color: Color) -> void:
 		var x: int = anchor.x + c.x
 		var y: int = anchor.y + c.y
 		board[y][x] = color
+		place_pops[y * BOARD_SIZE + x] = 0.0
 	score += cells.size() * POINTS_PER_CELL
 	_clear_lines()
 
@@ -246,6 +337,35 @@ func _clear_lines() -> void:
 		flash_rows = rows.duplicate()
 		flash_cols = cols.duplicate()
 		flash_time = FLASH_DURATION
+
+		for y in rows:
+			for x in range(BOARD_SIZE):
+				if board[y][x] != null:
+					_spawn_cell_particles(x, y, board[y][x], 1)
+		for x in cols:
+			for y in range(BOARD_SIZE):
+				if board[y][x] != null:
+					_spawn_cell_particles(x, y, board[y][x], 1)
+
+		AudioManager.play("clear", -2.0)
+		if total >= 2 or combo >= 2:
+			AudioManager.play("combo", -3.0)
+		if total >= 4:
+			combo_text = "BLAST!"
+		elif total == 3:
+			combo_text = "TRIPLE!"
+		elif total == 2:
+			combo_text = "DOUBLE!"
+		elif combo >= 2:
+			combo_text = "COMBO x" + str(combo)
+		if combo_text != "":
+			combo_time = BANNER_DURATION
+		var shake_amount: float = 5.0 + float(total) * 3.0
+		if combo >= 3:
+			shake_amount += 3.0
+		shake_time = SHAKE_DURATION
+		shake_strength = minf(shake_amount, 18.0)
+
 		for y in rows:
 			for x in range(BOARD_SIZE):
 				board[y][x] = null
@@ -265,7 +385,16 @@ func _check_game_over() -> bool:
 		for y in range(BOARD_SIZE):
 			for x in range(BOARD_SIZE):
 				if _can_place(cells, Vector2i(x, y)):
+					no_moves = false
 					return false
+	if bombs_left > 0 or shuffles_left > 0:
+		if not no_moves:
+			no_moves = true
+			combo_text = "NO MOVES!"
+			combo_time = BANNER_DURATION
+			AudioManager.play("invalid", -4.0)
+		return false
+	no_moves = false
 	_end_game()
 	return true
 
@@ -273,9 +402,95 @@ func _end_game() -> void:
 	if game_over:
 		return
 	game_over = true
+	bomb_mode = false
+	_update_power_buttons()
 	game_over_panel.visible = true
+	game_over_panel.modulate = Color(1, 1, 1, 0)
+	var tw := create_tween()
+	tw.tween_property(game_over_panel, "modulate:a", 1.0, 0.28)
 	$GameOverPanel/Card/FinalScore.text = "Score: " + str(score)
+	AudioManager.play("gameover", -2.0)
+	shake_time = SHAKE_DURATION
+	shake_strength = 10.0
 	_save()
+
+# ---------- Power-ups ----------
+
+func _update_power_buttons() -> void:
+	shuffle_button.text = "Shuffle (%d)" % shuffles_left
+	shuffle_button.disabled = shuffles_left <= 0 or game_over
+	bomb_button.text = "Tap cell!" if bomb_mode else ("Bomb (%d)" % bombs_left)
+	bomb_button.disabled = bombs_left <= 0 or game_over
+
+func _on_shuffle_pressed() -> void:
+	if game_over or shuffles_left <= 0:
+		return
+	shuffles_left -= 1
+	dragging_index = -1
+	bomb_mode = false
+	no_moves = false
+	spawn_shapes()
+	AudioManager.play("shuffle", -3.0)
+	AudioManager.play("power", -8.0)
+	floaters.append({
+		"text": "Shuffled!",
+		"pos": Vector2(360.0, 470.0),
+		"color": Color(0.45, 0.95, 0.85),
+		"life": FLOAT_DURATION,
+		"max": FLOAT_DURATION,
+	})
+	_update_power_buttons()
+	queue_redraw()
+	_check_game_over()
+
+func _on_bomb_pressed() -> void:
+	if game_over or bombs_left <= 0:
+		return
+	bomb_mode = not bomb_mode
+	AudioManager.play("click", -4.0)
+	if bomb_mode:
+		AudioManager.play("power", -7.0)
+	_update_power_buttons()
+	queue_redraw()
+
+func _detonate(cell: Vector2i) -> void:
+	if bombs_left <= 0:
+		return
+	bombs_left -= 1
+	bomb_mode = false
+	no_moves = false
+	for y in range(max(0, cell.y - 1), min(BOARD_SIZE, cell.y + 2)):
+		for x in range(max(0, cell.x - 1), min(BOARD_SIZE, cell.x + 2)):
+			if board[y][x] != null:
+				var col: Color = board[y][x]
+				board[y][x] = null
+				_spawn_cell_particles(x, y, col, 2)
+	var center := BOARD_ORIGIN + Vector2(float(cell.x) * PITCH + CELL * 0.5, float(cell.y) * PITCH + CELL * 0.5)
+	_spawn_burst(center, Color(1.0, 0.58, 0.18), 24, 320.0)
+	AudioManager.play("bomb", -1.0)
+	shake_time = SHAKE_DURATION
+	shake_strength = 16.0
+	floaters.append({
+		"text": "BOOM!",
+		"pos": center,
+		"color": Color(1.0, 0.72, 0.25),
+		"life": 0.7,
+		"max": 0.7,
+	})
+	_update_power_buttons()
+	update_labels()
+	queue_redraw()
+	_check_game_over()
+
+func _point_to_cell(pos: Vector2) -> Vector2i:
+	var local := pos - BOARD_ORIGIN
+	if local.x < 0.0 or local.y < 0.0:
+		return Vector2i(-1, -1)
+	var x := int(floor(local.x / PITCH))
+	var y := int(floor(local.y / PITCH))
+	if x < 0 or x >= BOARD_SIZE or y < 0 or y >= BOARD_SIZE:
+		return Vector2i(-1, -1)
+	return Vector2i(x, y)
 
 # ---------- Input ----------
 
@@ -285,7 +500,7 @@ func _input(event: InputEvent) -> void:
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_try_pick(event.position)
+			_handle_press(event.position)
 		else:
 			_try_drop(event.position)
 	elif event is InputEventMouseMotion and dragging_index != -1:
@@ -293,12 +508,20 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 	elif event is InputEventScreenTouch:
 		if event.pressed:
-			_try_pick(event.position)
+			_handle_press(event.position)
 		else:
 			_try_drop(event.position)
 	elif event is InputEventScreenDrag and dragging_index != -1:
 		dragging_pos = event.position
 		queue_redraw()
+
+func _handle_press(pos: Vector2) -> void:
+	if bomb_mode:
+		var cell := _point_to_cell(pos)
+		if cell.x >= 0:
+			_detonate(cell)
+		return
+	_try_pick(pos)
 
 func _try_pick(pos: Vector2) -> void:
 	for i in range(current_shapes.size()):
@@ -307,6 +530,7 @@ func _try_pick(pos: Vector2) -> void:
 			dragging_index = i
 			dragging_pos = pos
 			grab_offset = pos - _shape_dock_origin(i)
+			AudioManager.play("pick", -5.0, 1.0 + rng.randf_range(-0.03, 0.03))
 			queue_redraw()
 			return
 
@@ -320,18 +544,67 @@ func _try_drop(pos: Vector2) -> void:
 
 	if _can_place(cells, anchor):
 		var color: Color = shape_colors[i]
+		var before := score
 		current_shapes.remove_at(i)
 		shape_colors.remove_at(i)
 		_place_shape(cells, anchor, color)
 		dragging_index = -1
+		AudioManager.play("place", -3.0, 1.0 + rng.randf_range(-0.04, 0.04))
+		var gained := score - before
+		if gained > 0:
+			floaters.append({
+				"text": "+" + str(gained),
+				"pos": _shape_center(cells, anchor) + Vector2(0.0, -14.0),
+				"color": Color(1.0, 0.90, 0.42),
+				"life": FLOAT_DURATION,
+				"max": FLOAT_DURATION,
+			})
 		if current_shapes.is_empty():
 			spawn_shapes()
 		_check_game_over()
 	else:
 		dragging_index = -1
+		AudioManager.play("invalid", -5.0)
 
 	update_labels()
 	queue_redraw()
+
+func _shape_center(cells: Array, anchor: Vector2i) -> Vector2:
+	var sum := Vector2.ZERO
+	for c in cells:
+		sum += BOARD_ORIGIN + Vector2(float(anchor.x + c.x) * PITCH + CELL * 0.5, float(anchor.y + c.y) * PITCH + CELL * 0.5)
+	return sum / float(cells.size())
+
+# ---------- Particles ----------
+
+func _spawn_cell_particles(x: int, y: int, color: Color, count: int) -> void:
+	var center := BOARD_ORIGIN + Vector2(float(x) * PITCH + CELL * 0.5, float(y) * PITCH + CELL * 0.5)
+	for i in range(count):
+		var ang := rng.randf_range(-PI, 0.0)
+		var speed := rng.randf_range(70.0, 280.0)
+		var life := rng.randf_range(0.38, 0.72)
+		particles.append({
+			"pos": center + Vector2(rng.randf_range(-12.0, 12.0), rng.randf_range(-12.0, 12.0)),
+			"vel": Vector2(cos(ang), sin(ang)) * speed,
+			"color": color.lightened(0.22),
+			"life": life,
+			"max": life,
+			"size": rng.randf_range(4.0, 9.0),
+		})
+
+func _spawn_burst(center: Vector2, color: Color, count: int, speed_max: float) -> void:
+	for i in range(count):
+		var ang := rng.randf() * TAU
+		var speed := rng.randf_range(speed_max * 0.35, speed_max)
+		var life := rng.randf_range(0.35, 0.75)
+		particles.append({
+			"pos": center,
+			"vel": Vector2(cos(ang), sin(ang)) * speed,
+			"color": color,
+			"life": life,
+			"max": life,
+			"size": rng.randf_range(4.0, 10.0),
+		})
 
 # ---------- Drawing ----------
 
@@ -360,6 +633,12 @@ func _draw() -> void:
 		var col := BG_TOP.lerp(BG_BOTTOM, t)
 		draw_rect(Rect2(0.0, t * sz.y, sz.x, sz.y / float(bands) + 1.0), col, true)
 
+	var offset := Vector2.ZERO
+	if shake_time > 0.0:
+		var k: float = shake_time / SHAKE_DURATION
+		offset = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * shake_strength * k
+	draw_set_transform(offset, 0.0, Vector2.ONE)
+
 	# Board panel with soft shadow
 	var panel := Rect2(BOARD_ORIGIN - Vector2(16, 16), Vector2(BOARD_SPAN + 32.0, BOARD_SPAN + 32.0))
 	_round_rect(Rect2(panel.position + Vector2(0, 7), panel.size), Color(0, 0, 0, 0.28), 28.0)
@@ -373,6 +652,13 @@ func _draw() -> void:
 	_draw_dock()
 	if dragging_index != -1 and dragging_index < current_shapes.size():
 		_draw_shape_at(current_shapes[dragging_index], dragging_pos - grab_offset, shape_colors[dragging_index], 1.0)
+	_draw_particles()
+	_draw_floaters()
+	_draw_banner()
+	_draw_bomb_hint()
+	_draw_no_moves_hint()
+
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_board() -> void:
 	for y in range(BOARD_SIZE):
@@ -380,9 +666,23 @@ func _draw_board() -> void:
 			var p := BOARD_ORIGIN + Vector2(float(x) * PITCH, float(y) * PITCH)
 			var rect := Rect2(p, Vector2(CELL, CELL))
 			if board[y][x] != null:
-				_draw_cell(rect, board[y][x])
+				var pop_t: float = place_pops.get(y * BOARD_SIZE + x, -1.0)
+				if pop_t >= 0.0:
+					var prog: float = clampf(pop_t / POP_DURATION, 0.0, 1.0)
+					var scale: float = 0.66 + 0.34 * _ease_out_back(prog)
+					var cell_size := Vector2(CELL, CELL) * scale
+					var cell_rect := Rect2(p + (Vector2(CELL, CELL) - cell_size) * 0.5, cell_size)
+					_draw_cell(cell_rect, board[y][x])
+				else:
+					_draw_cell(rect, board[y][x])
 			else:
 				_round_rect(rect, EMPTY_COLOR, 10.0)
+
+func _ease_out_back(p: float) -> float:
+	var c1 := 1.70158
+	var c3 := c1 + 1.0
+	var q := p - 1.0
+	return 1.0 + c3 * q * q * q + c1 * q * q
 
 func _draw_flash() -> void:
 	var a: float = (flash_time / FLASH_DURATION) * 0.65
@@ -421,6 +721,62 @@ func _draw_shape_at(cells: Array, org: Vector2, color: Color, alpha: float) -> v
 		var p := org + Vector2(float(c.x) * PITCH, float(c.y) * PITCH)
 		_draw_cell(Rect2(p, Vector2(CELL, CELL)), c2)
 
+func _draw_particles() -> void:
+	for p in particles:
+		var a: float = clampf(float(p["life"]) / float(p["max"]), 0.0, 1.0)
+		var col: Color = p["color"]
+		var s: float = float(p["size"]) * (0.45 + 0.55 * a)
+		var pos: Vector2 = p["pos"]
+		draw_rect(Rect2(pos - Vector2(s, s) * 0.5, Vector2(s, s)), Color(col.r, col.g, col.b, a), true)
+
+func _draw_floaters() -> void:
+	var font := ThemeDB.fallback_font
+	for f in floaters:
+		var a: float = clampf(float(f["life"]) / float(f["max"]), 0.0, 1.0)
+		var col: Color = f["color"]
+		var txt: String = f["text"]
+		var size := 34
+		var pos: Vector2 = f["pos"]
+		var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var draw_pos := pos - Vector2(w * 0.5, 0.0)
+		draw_string(font, draw_pos + Vector2(2, 2), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, a * 0.55))
+		draw_string(font, draw_pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(col.r, col.g, col.b, a))
+
+func _draw_banner() -> void:
+	if combo_time <= 0.0 or combo_text == "":
+		return
+	var font := ThemeDB.fallback_font
+	var size := 54
+	var view_w: float = get_viewport_rect().size.x
+	var w: float = font.get_string_size(combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var alpha: float = clampf(combo_time / 0.35, 0.0, 1.0)
+	var pos := Vector2((view_w - w) * 0.5, BOARD_ORIGIN.y + 122.0 - (1.0 - combo_time) * 10.0)
+	draw_string(font, pos + Vector2(3, 3), combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.55 * alpha))
+	draw_string(font, pos, combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.86, 0.30, alpha))
+
+func _draw_bomb_hint() -> void:
+	if not bomb_mode:
+		return
+	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 140.0)
+	var outer := Rect2(BOARD_ORIGIN - Vector2(22, 22), Vector2(BOARD_SPAN + 44.0, BOARD_SPAN + 44.0))
+	draw_rect(outer, Color(1.0, 0.42, 0.30, 0.10 + 0.12 * pulse), false, 5.0)
+	var font := ThemeDB.fallback_font
+	var size := 24
+	var txt := "Tap a cell to blast 3x3"
+	var view_w: float = get_viewport_rect().size.x
+	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string(font, Vector2((view_w - w) * 0.5, 822.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.62, 0.35, 0.95))
+
+func _draw_no_moves_hint() -> void:
+	if not no_moves or bomb_mode:
+		return
+	var font := ThemeDB.fallback_font
+	var size := 23
+	var txt := "No moves left - use Shuffle or Bomb!"
+	var view_w: float = get_viewport_rect().size.x
+	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string(font, Vector2((view_w - w) * 0.5, 822.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.55, 0.35, 0.95))
+
 # ---------- UI / persistence ----------
 
 func update_labels() -> void:
@@ -434,19 +790,33 @@ func update_labels() -> void:
 		timer_label.visible = false
 
 func _on_restart() -> void:
+	AudioManager.play("click", -4.0)
 	game_over = false
 	game_over_panel.visible = false
+	game_over_panel.modulate = Color(1, 1, 1, 1)
 	score = 0
 	combo = 0
 	lines_total = 0
 	time_left = 180.0
 	flash_time = 0.0
+	bombs_left = 1
+	shuffles_left = 1
+	bomb_mode = false
+	no_moves = false
+	place_pops.clear()
+	particles.clear()
+	floaters.clear()
+	combo_text = ""
+	combo_time = 0.0
+	shake_time = 0.0
 	_init_board()
 	spawn_shapes()
+	_update_power_buttons()
 	update_labels()
 	queue_redraw()
 
 func _on_home() -> void:
+	AudioManager.play("click", -4.0)
 	get_tree().change_scene_to_file("res://scenes/Home.tscn")
 
 func _load_save() -> void:

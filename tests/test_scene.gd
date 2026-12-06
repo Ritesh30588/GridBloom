@@ -66,5 +66,91 @@ func _ready() -> void:
 	else:
 		print("PASS overlap check")
 
+	# TEST 6: bomb power clears a 3x3 area
+	main._init_board()
+	main.score = 0
+	for y in range(3, 6):
+		for x in range(3, 6):
+			main.board[y][x] = Color(1, 1, 1)
+	main.bombs_left = 1
+	main._detonate(Vector2i(4, 4))
+	var left := 0
+	for y in range(3, 6):
+		for x in range(3, 6):
+			if main.board[y][x] != null:
+				left += 1
+	if left != 0:
+		print("FAIL bomb 3x3: ", left, " cells left")
+		failures += 1
+	else:
+		print("PASS bomb clears 3x3")
+
+	# TEST 7: bomb at board corner is clamped (2x2 area)
+	main._init_board()
+	for y in range(2):
+		for x in range(2):
+			main.board[y][x] = Color(1, 1, 1)
+	main.bombs_left = 1
+	main._detonate(Vector2i(0, 0))
+	var left2 := 0
+	for y in range(2):
+		for x in range(2):
+			if main.board[y][x] != null:
+				left2 += 1
+	if left2 != 0:
+		print("FAIL bomb corner: ", left2, " cells left")
+		failures += 1
+	else:
+		print("PASS bomb corner clamp")
+
+	# TEST 8: shuffle power rerolls 3 shapes and uses one charge
+	main.shuffles_left = 1
+	main._on_shuffle_pressed()
+	if main.shuffles_left != 0 or main.current_shapes.size() != 3:
+		print("FAIL shuffle power")
+		failures += 1
+	else:
+		print("PASS shuffle power")
+
+	# TEST 9: bomb button toggles aiming mode on and off
+	main.bombs_left = 1
+	main.bomb_mode = false
+	main._on_bomb_pressed()
+	var turned_on: bool = main.bomb_mode
+	main._on_bomb_pressed()
+	var turned_off: bool = not main.bomb_mode
+	if not (turned_on and turned_off):
+		print("FAIL bomb toggle")
+		failures += 1
+	else:
+		print("PASS bomb toggle")
+
+	# TEST 10: no moves does not end the game while a power-up remains
+	main._init_board()
+	for y in range(10):
+		for x in range(10):
+			main.board[y][x] = Color(1, 1, 1)
+	main.board[9][9] = null
+	main.current_shapes = [[Vector2i(0, 0), Vector2i(1, 0)]]
+	main.bombs_left = 1
+	main.shuffles_left = 0
+	main.game_over = false
+	var over_with_power: bool = main._check_game_over()
+	if over_with_power or not main.no_moves:
+		print("FAIL no-moves shield: game ended despite available power")
+		failures += 1
+	else:
+		print("PASS no-moves shield")
+
+	main.bombs_left = 0
+	main.shuffles_left = 0
+	main.no_moves = false
+	var over_no_power: bool = main._check_game_over()
+	if not over_no_power or not main.game_over:
+		print("FAIL no-moves game over: game did not end without powers")
+		failures += 1
+	else:
+		print("PASS no-moves game over")
+
 	print("TESTS_DONE failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)

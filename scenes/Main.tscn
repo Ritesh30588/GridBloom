@@ -75,6 +75,24 @@ offset_bottom = 148.0
 theme_override_font_sizes/font_size = 24
 text = "Home"
 
+[node name="ShuffleButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 1108.0
+offset_right = 330.0
+offset_bottom = 1178.0
+theme_override_font_sizes/font_size = 26
+text = "Shuffle (1)"
+
+[node name="BombButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 1108.0
+offset_right = 650.0
+offset_bottom = 1178.0
+theme_override_font_sizes/font_size = 26
+text = "Bomb (1)"
+
 [node name="GameOverPanel" type="Control" parent="."]
 visible = false
 layout_mode = 1

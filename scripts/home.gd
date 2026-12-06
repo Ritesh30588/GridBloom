@@ -9,6 +9,7 @@ var t := 0.0
 var blob_boxes := []
 
 @onready var best_label := $BestLabel
+@onready var sound_button := $SoundButton
 
 # Floating decorative blocks: x, base_y, size, color, phase, speed
 var blobs := [
@@ -42,10 +43,14 @@ func _ready() -> void:
 	_style_button($ClassicButton, Color(0.45, 0.90, 0.55))
 	_style_button($TimeButton, Color(1.00, 0.72, 0.30))
 	_style_button($DailyButton, Color(0.36, 0.80, 1.00))
+	_style_button(sound_button, Color(0.46, 0.52, 0.70))
+	sound_button.add_theme_font_size_override("font_size", 22)
+	sound_button.text = "Sound: ON" if AudioManager.enabled else "Sound: OFF"
 
 	$ClassicButton.pressed.connect(_start.bind("classic"))
 	$TimeButton.pressed.connect(_start.bind("time"))
 	$DailyButton.pressed.connect(_start.bind("daily"))
+	sound_button.pressed.connect(_toggle_sound)
 
 	_add_logo()
 	queue_redraw()
@@ -129,6 +134,13 @@ func _draw() -> void:
 		draw_style_box(blob_boxes[i], Rect2(x, y, s, s))
 
 func _start(mode_name: String) -> void:
+	AudioManager.play("click", -4.0)
 	if typeof(GameState) != TYPE_NIL:
 		GameState.selected_mode = mode_name
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
+
+func _toggle_sound() -> void:
+	var on := AudioManager.toggle_enabled()
+	sound_button.text = "Sound: ON" if on else "Sound: OFF"
+	if on:
+		AudioManager.play("click", -4.0)
