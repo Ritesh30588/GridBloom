@@ -70,6 +70,8 @@ Expected output: `TESTS_DONE failures=0`.
 - `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons
 - `tools/make_icon.ps1` — regenerates the original logo/icons
 - `tests/` — headless logic + audio tests
+- `RELEASING.md` — version, Git tag/branch and Play Store release process
+- `tools/bump_version.ps1` — updates version name/code in all required files
 - `COMPETITOR_ANALYSIS.md` — online research + v1/v1.1/v2 roadmap
 - `SCORING.md`, `MONETISATION.md`, `SETUP.md`, `GITHUB_APK.md`
 - `PLAYSTORE/privacy_policy.md`
