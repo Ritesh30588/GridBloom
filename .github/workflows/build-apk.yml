@@ -40,6 +40,34 @@ jobs:
           mkdir -v -p ~/.local/share/godot/export_templates
           mv /root/.local/share/godot/export_templates/4.7.2.stable ~/.local/share/godot/export_templates/4.7.2.stable
 
+      - name: Configure Godot editor settings for Android
+        run: |
+          CFG="$HOME/.config/godot"
+          mkdir -p "$CFG"
+          FILE="$CFG/editor_settings-4.7.tres"
+          if [ ! -f "$FILE" ]; then
+            OTHER=$(ls "$CFG"/editor_settings-*.tres 2>/dev/null | head -n1 || true)
+            if [ -n "$OTHER" ]; then FILE="$OTHER"; fi
+          fi
+          if [ ! -f "$FILE" ] && [ -f /root/.config/godot/editor_settings-4.7.tres ]; then
+            cp /root/.config/godot/editor_settings-4.7.tres "$FILE"
+          fi
+          if [ ! -f "$FILE" ]; then
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$FILE"
+          fi
+          JH="${JAVA_HOME}"
+          if [ -z "$JH" ]; then
+            JH=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")
+          fi
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+          sed -i '/^export\/android\/java_sdk_path =/d; /^export\/android\/android_sdk_path =/d' "$FILE"
+          sed -i "/^\[resource\]/a export/android/java_sdk_path = \"$JH\"" "$FILE"
+          sed -i "/^\[resource\]/a export/android/android_sdk_path = \"$SDK\"" "$FILE"
+          echo "Using settings: $FILE"
+          echo "JAVA_HOME=$JH"
+          echo "ANDROID_SDK=$SDK"
+          grep -n "export/android" "$FILE"
+
       - name: Import project
         run: godot --headless --path . --import
 
