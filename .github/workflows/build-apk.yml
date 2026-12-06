@@ -73,17 +73,19 @@ jobs:
 
       - name: Publish export log to ci-logs branch
         if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
             echo "## Export log (run $GITHUB_RUN_ID)"
             echo '```'
-            tail -n 300 export.log 2>/dev/null || echo "no export.log"
+            cat export.log 2>/dev/null || echo "no export.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
-          git checkout -B ci-logs
-          tail -n 500 export.log > export-log.txt 2>/dev/null || echo "no export.log" > export-log.txt
+          cp export.log export-log.txt 2>/dev/null || echo "no export.log" > export-log.txt
           git add -f export-log.txt
           git commit -m "CI export log for run $GITHUB_RUN_ID" || true
-          git push -f origin ci-logs || true
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci-logs --force
