@@ -41,7 +41,7 @@ func _ready() -> void:
 		_players.append(p)
 	_music_player = AudioStreamPlayer.new()
 	_music_player.bus = "Master"
-	_music_player.volume_db = -15.0
+	_music_player.volume_db = -12.5
 	add_child(_music_player)
 	if _cfg.load("user://settings.cfg") == OK:
 		enabled = bool(_cfg.get_value("audio", "enabled", true))

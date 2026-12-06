@@ -15,7 +15,7 @@ Android portrait, offline, original code, visuals, sound effects and music.
 | Classic / Time / Daily modes | ✅ Implemented |
 | Best score save/load | ✅ Implemented |
 | Original sound effects | ✅ 12 synthesized WAVs |
-| Original Christmas music | ✅ 16s looping bell melody |
+| Christmas music (Jingle Bells, bells only) | ✅ 25s loop (public-domain melody) |
 | Christmas theme | ✅ Snow, tree, gifts, golden balls, star |
 | Animations (snow, pop, confetti, combo, shake) | ✅ Implemented |
 | Power-ups (Bomb, Shuffle) | ✅ Implemented |
@@ -44,7 +44,7 @@ saved to `user://settings.cfg`.
 - Decorated tree, glowing star, baubles, wrapped gifts, golden-ball ornaments
 - Christmas logo with Santa hat and matching launcher icons
 - Festive text, candy-coloured pieces and a pine-green board with gold trim
-- Original looping bell melody plus a short jingle (all generated locally)
+- Jingle Bells bell-only loop plus a short jingle (public-domain melody, generated locally)
 - Separate **Sound** and **Music** toggles
 
 ## Run the automated tests
@@ -64,7 +64,7 @@ Expected output: `TESTS_DONE failures=0`.
 - `scripts/home.gd` — menu logic, snow and decorations
 - `scripts/audio_manager.gd` — autoload: SFX pool, looping music, mute settings
 - `scripts/game_state.gd` — autoload: selected mode
-- `assets/audio/` — 12 original WAV effects + 16s Christmas theme
+- `assets/audio/` — 12 original WAV effects + 25s Jingle Bells theme
 - `assets/images/` — original Christmas logo, background and launcher icons
 - `tools/make_sfx.py` — regenerates all sound effects and music (stdlib only)
 - `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons

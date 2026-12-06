@@ -1,6 +1,8 @@
-"""GridBloom original sound effects generator.
+"""GridBloom sound effects & music generator.
 
 Synthesises short, royalty-free WAV effects with pure Python stdlib.
+The Christmas theme is an original bells-only arrangement of the
+public-domain melody "Jingle Bells" (1857).
 Run:  python tools/make_sfx.py
 """
 
@@ -193,74 +195,94 @@ def sfx_power():
     save("power", b, 0.80)
 
 
+def add_bell(buf, start, dur, freq, amp=0.22, decay=3.6):
+    """Music-box / sleigh-bell tone with a few soft echoes."""
+    partials = ((1.0, 1.0), (2.0, 0.42), (2.76, 0.18), (4.07, 0.07))
+
+    def voice(offset, gain, length):
+        n0 = int((start + offset) * SR)
+        n = max(1, int(length * SR))
+        for i in range(n):
+            t = i / SR
+            env = min(1.0, t / 0.0035) * math.exp(-decay * t / max(length, 0.02))
+            s = 0.0
+            for ratio, pa in partials:
+                s += math.sin(2.0 * math.pi * freq * ratio * t) * pa
+            idx = n0 + i
+            if 0 <= idx < len(buf):
+                buf[idx] += s * amp * gain * env
+
+    voice(0.0, 1.0, dur)
+    voice(0.11, 0.20, dur * 0.65)
+    voice(0.23, 0.09, dur * 0.45)
+
+
 def music_xmas():
-    """Original looping Christmas bell melody (composed for GridBloom)."""
-    bpm = 120.0
+    """Jingle Bells (public-domain melody, 1857) arranged for bells only."""
+    bpm = 150.0
     beat = 60.0 / bpm
-    bars = 8
-    dur = bars * 4.0 * beat
-    b = new_buf(dur)
+    total_beats = 64
+    b = new_buf(total_beats * beat)
 
-    # Warm pad: C - Am - F - G, repeated twice
-    chords = [
-        (261.63, 329.63, 392.00),  # C
-        (220.00, 261.63, 329.63),  # Am
-        (174.61, 220.00, 261.63),  # F
-        (196.00, 246.94, 293.66),  # G
-    ]
-    for bar in range(bars):
-        root, third, fifth = chords[bar % 4]
-        st = bar * 4.0 * beat
-        for f in (root * 0.5, third * 0.5, fifth * 0.5):
-            add_sine(b, st, 4.0 * beat, f, None, 0.085,
-                     attack=0.28, release=0.55,
-                     harmonics=(1.0, 0.20, 0.09))
+    C4 = 261.63
+    D4 = 293.66
+    E4 = 329.63
+    F4 = 349.23
+    G4 = 392.00
+    C5 = 523.25
+    D5 = 587.33
+    E5 = 659.25
 
-    # Original bell melody, one bar per chord
-    melody = [
-        # C
-        [(659.25, 0.0, 0.9), (783.99, 1.0, 0.9), (1046.50, 2.0, 0.9), (783.99, 3.0, 0.9)],
-        # Am
-        [(880.00, 0.0, 0.9), (1046.50, 1.0, 0.9), (1318.51, 2.0, 0.9), (1046.50, 3.0, 1.4)],
-        # F
-        [(698.46, 0.0, 0.9), (880.00, 1.0, 0.9), (1046.50, 2.0, 0.9), (880.00, 3.0, 0.9)],
-        # G
-        [(783.99, 0.0, 0.9), (987.77, 1.0, 0.9), (1174.66, 2.0, 0.9), (987.77, 3.0, 1.4)],
-        # C (higher variation)
-        [(1046.50, 0.0, 0.8), (1318.51, 1.0, 0.8), (1567.98, 2.0, 1.2), (1318.51, 3.4, 0.6)],
-        # Am
-        [(880.00, 0.0, 0.8), (1046.50, 1.0, 0.8), (1318.51, 2.0, 1.2), (1046.50, 3.4, 0.6)],
-        # F
-        [(698.46, 0.0, 0.8), (880.00, 1.0, 0.8), (1046.50, 2.0, 1.0), (1396.91, 3.0, 1.0)],
-        # G -> resolve to C
-        [(1174.66, 0.0, 0.7), (987.77, 1.0, 0.7), (783.99, 2.0, 0.7), (659.25, 3.0, 0.9)],
-    ]
-    for bar in range(bars):
-        st = bar * 4.0 * beat
-        for f, beat_off, length in melody[bar]:
-            add_sine(b, st + beat_off * beat, length * beat, f, None, 0.20,
-                     attack=0.004, release=length * beat * 0.8,
-                     harmonics=(1.0, 0.40, 0.18, 0.07))
+    events = []
 
-    # Sleigh-bell shimmer on every beat
-    for i in range(bars * 4):
-        st = i * beat
-        add_noise(b, st, 0.07, 0.030, lowpass=0.92, decay=7.0, attack=0.001)
-        add_sine(b, st, 0.10, 3100.0, None, 0.020,
-                 attack=0.001, release=0.09, harmonics=(1.0, 0.25))
+    def add_phrase(start, notes):
+        for beat_off, freq, length in notes:
+            events.append((start + beat_off, freq, length))
 
-    save("xmas_theme", b, 0.55)
+    def line_a(start):
+        # "Jingle bells, jingle bells, jingle all the way"
+        add_phrase(start, [(0, E4, 0.8), (1, E4, 0.8), (2, E4, 1.5)])
+        add_phrase(start + 4, [(0, E4, 0.8), (1, E4, 0.8), (2, E4, 1.5)])
+        add_phrase(start + 8, [(0, E4, 0.8), (1, G4, 0.8), (2, C5, 0.8),
+                               (3, D5, 0.8), (4, E5, 2.0)])
+
+    def line_b(start):
+        # "Oh what fun it is to ride in a one-horse open sleigh, hey!"
+        add_phrase(start, [(0, F4, 0.8), (1, F4, 0.8), (2, F4, 0.8), (3, F4, 0.8)])
+        add_phrase(start + 4, [(0, F4, 0.8), (1, E4, 0.8), (2, E4, 0.8), (3, E4, 1.2)])
+        add_phrase(start + 8, [(0, E4, 0.8), (1, D4, 0.8), (2, D4, 0.8), (3, E4, 0.8)])
+        add_phrase(start + 12, [(0, D4, 1.0), (1, G4, 1.8)])
+
+    def line_b_end(start):
+        add_phrase(start, [(0, F4, 0.8), (1, F4, 0.8), (2, F4, 0.8), (3, F4, 0.8)])
+        add_phrase(start + 4, [(0, F4, 0.8), (1, E4, 0.8), (2, E4, 0.8), (3, E4, 1.2)])
+        add_phrase(start + 8, [(0, G4, 0.8), (1, G4, 0.8), (2, F4, 0.8), (3, D4, 0.8)])
+        add_phrase(start + 12, [(0, C4, 2.8)])
+
+    line_a(0.0)      # Jingle bells...
+    line_b(16.0)     # Oh what fun...
+    line_a(32.0)     # Jingle bells...
+    line_b_end(48.0) # Jingle all the way -> C
+
+    for start_beat, freq, length in events:
+        ring = max(0.26, length * beat * 1.30)
+        add_bell(b, start_beat * beat, ring, freq, amp=0.20, decay=3.8)
+
+    # Safety fade so the loop point never clicks.
+    fade = int(0.05 * SR)
+    for i in range(min(fade, len(b))):
+        b[-1 - i] *= i / fade
+
+    save("xmas_theme", b, 0.72)
 
 
 def sfx_jingle():
-    b = new_buf(1.10)
-    notes = [(783.99, 0.00), (1046.50, 0.14), (1318.51, 0.28), (1567.98, 0.42)]
-    for f, st in notes:
-        add_sine(b, st, 0.42, f, None, 0.24, attack=0.003, release=0.30,
-                 harmonics=(1.0, 0.35, 0.15))
-    for i in range(6):
-        add_sine(b, 0.42 + i * 0.04, 0.18, 2400 + i * 220, None, 0.04,
-                 attack=0.002, release=0.12, harmonics=(1.0,))
+    # "Jingle bells, jingle bells" on bells only.
+    b = new_buf(1.05)
+    for i in range(3):
+        add_bell(b, 0.00 + i * 0.13, 0.42, 659.25, 0.20, decay=4.0)
+    for i in range(3):
+        add_bell(b, 0.50 + i * 0.13, 0.42, 659.25, 0.20, decay=4.0)
     save("jingle", b, 0.72)
 
 

@@ -126,8 +126,9 @@ postcards, Block Blast event skins), so v1.1 is a self-contained festive update:
 - Christmas logo with a Santa hat and snowflakes, plus matching launcher icons
 - New text: "Christmas Edition", "Merry Christmas!", festive version label
 - Candy-cane palette for pieces and a pine-green board with a golden trim
-- Original 16-second looping bell melody (`xmas_theme.wav`), composed for
-  GridBloom, plus a short jingle; separate Music ON/OFF toggle
+- 25-second looping Jingle Bells arrangement for bells only (`xmas_theme.wav`);
+  the melody is public domain (1857), the bell synthesis is original.
+  A short jingle plus a separate Music ON/OFF toggle are included
 - Animations: snow, logo bob, drifting ornaments, pulsing star, twinkling icons
 - Version name `1.1.0` (version code 2)
 
