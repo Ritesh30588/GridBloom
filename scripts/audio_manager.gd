@@ -24,7 +24,7 @@ const PATHS := {
 const MUSIC_PATH := "res://assets/audio/xmas_theme.wav"
 
 var enabled := true
-var music_enabled := true
+var music_enabled := false  # v1.2: music off by default (no Christmas auto-play)
 
 var _cache := {}
 var _players: Array[AudioStreamPlayer] = []

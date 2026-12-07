@@ -23,12 +23,12 @@ const SHAKE_DURATION := 0.28
 const FLOAT_DURATION := 0.9
 const BANNER_DURATION := 1.0
 
-const BG_TOP := Color(0.14, 0.06, 0.22)
-const BG_BOTTOM := Color(0.24, 0.10, 0.34)
-const PANEL_COLOR := Color(0.16, 0.08, 0.26, 0.98)
-const EMPTY_COLOR := Color(0.22, 0.12, 0.32)
-const DOCK_COLOR := Color(0.14, 0.06, 0.22)
-const GOLD_TRIM := Color(1.0, 0.60, 0.90, 0.35)
+const BG_TOP := Color(0.20, 0.08, 0.30)
+const BG_BOTTOM := Color(0.10, 0.04, 0.18)
+const PANEL_COLOR := Color(0.22, 0.12, 0.34, 0.98)
+const EMPTY_COLOR := Color(0.28, 0.16, 0.40)
+const DOCK_COLOR := Color(0.20, 0.10, 0.28)
+const GOLD_TRIM := Color(1.0, 0.70, 0.95, 0.40)
 const SNOW_COLOR := Color(0.90, 0.95, 1.0)
 
 const SHAPES := [
@@ -47,11 +47,11 @@ const SHAPES := [
 ]
 
 const PALETTE := [
-	Color(0.95, 0.45, 0.55),
-	Color(0.45, 0.80, 0.95),
-	Color(0.95, 0.75, 0.30),
-	Color(0.55, 0.90, 0.55),
-	Color(0.90, 0.55, 0.95),
+	Color(1.0, 0.55, 0.65),
+	Color(0.50, 0.85, 1.0),
+	Color(1.0, 0.80, 0.30),
+	Color(0.60, 0.95, 0.60),
+	Color(0.95, 0.55, 1.0),
 	Color(0.72, 0.48, 1.00),
 	Color(1.00, 0.55, 0.24),
 	Color(1.00, 0.58, 0.77),
@@ -143,13 +143,13 @@ func _ready() -> void:
 
 	spawn_shapes()
 	update_labels()
-	_style_button(restart_button, Color(0.95, 0.45, 0.55))
-	_style_button(home_button, Color(0.55, 0.90, 0.55))
-	_style_button(home_top_button, Color(0.55, 0.90, 0.55))
+	_style_button(restart_button, Color(1.0, 0.55, 0.65))
+	_style_button(home_button, Color(0.60, 0.95, 0.60))
+	_style_button(home_top_button, Color(0.60, 0.95, 0.60))
 	home_top_button.add_theme_font_size_override("font_size", 24)
-	_style_button(shuffle_button, Color(0.45, 0.80, 0.95))
+	_style_button(shuffle_button, Color(0.50, 0.85, 1.0))
 	style_power_button(shuffle_button)
-	_style_button(bomb_button, Color(0.95, 0.55, 0.95))
+	_style_button(bomb_button, Color(0.95, 0.55, 1.0))
 	style_power_button(bomb_button)
 	restart_button.pressed.connect(_on_restart)
 	home_button.pressed.connect(_on_home)

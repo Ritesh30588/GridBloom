@@ -3,8 +3,8 @@ extends Control
 # GridBloom — v1.2 Bloom Candy home menu
 # Purple radial burst bg, glossy candy buttons, mascot, floating blocks.
 
-const BG_TOP := Color(0.18, 0.08, 0.28)
-const BG_BOTTOM := Color(0.08, 0.04, 0.14)
+const BG_TOP := Color(0.25, 0.10, 0.40)
+const BG_BOTTOM := Color(0.10, 0.05, 0.20)
 
 var t := 0.0
 var rng := RandomNumberGenerator.new()
@@ -28,22 +28,22 @@ func _ready() -> void:
 			mascot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			mascot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 
-	for i in range(50):
+	for i in range(80):
 		sparkles.append([
 			rng.randf_range(0.0, 720.0),
 			rng.randf_range(0.0, 1280.0),
-			rng.randf_range(0.5, 2.0),
-			rng.randf_range(2.0, 6.0),
+			rng.randf_range(0.5, 2.5),
+			rng.randf_range(3.0, 8.0),
 			rng.randf_range(0.0, TAU),
-			rng.randf_range(0.2, 0.9),
+			rng.randf_range(0.3, 1.0),
 		])
 
 	var block_colors := [
-		Color(0.95, 0.45, 0.55),
-		Color(0.45, 0.80, 0.95),
-		Color(0.95, 0.75, 0.30),
-		Color(0.55, 0.90, 0.55),
-		Color(0.90, 0.55, 0.95),
+		Color(1.0, 0.50, 0.60),
+		Color(0.50, 0.85, 1.0),
+		Color(1.0, 0.80, 0.30),
+		Color(0.60, 0.95, 0.60),
+		Color(0.95, 0.55, 1.0),
 	]
 	for i in range(8):
 		var side := i % 4
@@ -81,12 +81,12 @@ func _ready() -> void:
 				best = int(data.get("best_score", 0))
 	best_label.text = "Best: " + str(best)
 
-	_style_button($ClassicButton, Color(0.95, 0.45, 0.55))
-	_style_button($DailyButton, Color(0.45, 0.80, 0.95))
-	_style_button($ZenButton, Color(0.90, 0.70, 0.40))
-	_style_button($JourneyButton, Color(0.50, 0.50, 0.60))
-	_style_button(sound_button, Color(0.30, 0.20, 0.50))
-	_style_button(music_button, Color(0.60, 0.30, 0.70))
+	_style_button($ClassicButton, Color(1.0, 0.55, 0.65))
+	_style_button($DailyButton, Color(0.50, 0.85, 1.0))
+	_style_button($ZenButton, Color(1.0, 0.80, 0.30))
+	_style_button($JourneyButton, Color(0.60, 0.60, 0.70))
+	_style_button(sound_button, Color(0.40, 0.30, 0.60))
+	_style_button(music_button, Color(0.70, 0.40, 0.80))
 	sound_button.add_theme_font_size_override("font_size", 22)
 	music_button.add_theme_font_size_override("font_size", 22)
 	for b in [sound_button, music_button]:
@@ -99,8 +99,8 @@ func _ready() -> void:
 	$ClassicButton.pressed.connect(_start.bind("classic"))
 	$DailyButton.pressed.connect(_start.bind("daily"))
 	$ZenButton.pressed.connect(_start.bind("zen"))
-	$sound_button.pressed.connect(_toggle_sound)
-	$music_button.pressed.connect(_toggle_music)
+	sound_button.pressed.connect(_toggle_sound)
+	music_button.pressed.connect(_toggle_music)
 
 	queue_redraw()
 	set_process(true)
@@ -143,14 +143,17 @@ func _draw() -> void:
 
 	var center := sz * 0.5
 	var max_dist := sqrt(sz.x * sz.x + sz.y * sz.y)
-	for i in range(60):
-		var ang := float(i) * TAU / 60.0
+	for i in range(80):
+		var ang := float(i) * TAU / 80.0
 		var dir := Vector2(cos(ang), sin(ang))
 		var len := max_dist
-		var col := Color(0.30, 0.15, 0.45, 0.5) * (1.0 - float(i) / 60.0)
-		draw_line(center, center + dir * len, col, 6.0)
+		var r := 0.50 + 0.30 * sin(float(i) * 0.7)
+		var g := 0.10 + 0.20 * sin(float(i) * 0.5 + 1.0)
+		var b := 0.70 + 0.25 * sin(float(i) * 0.3 + 2.0)
+		var col := Color(r, g, b, 0.50) * (1.0 - float(i) / 80.0)
+		draw_line(center, center + dir * len, col, 8.0)
 
-	draw_circle(center, 300.0, Color(0.35, 0.15, 0.55, 0.25))
+	draw_circle(center, 350.0, Color(0.45, 0.20, 0.65, 0.35))
 
 	var pulse: float = sin(t * 2.0)
 	for b in blocks:
@@ -172,7 +175,9 @@ func _draw() -> void:
 			s[1] = -12.0
 			s[0] = rng.randf_range(0.0, 720.0)
 		var a: float = 0.40 + 0.60 * abs(sin(t * 3.0 + s[4]))
-		draw_circle(Vector2(s[0], s[1]), s[2], Color(1.0, 0.95, 1.0, s[5] * a))
+		draw_circle(Vector2(s[0], s[1]), s[2], Color(1.0, 0.90, 1.0, s[5] * a))
+		if int(t * 10.0) % 3 == 0:
+			draw_rect(Rect2(Vector2(s[0], s[1]), Vector2(2, 2)), Color(1.0, 0.70, 1.0, s[5] * a))
 
 	if mascot != null:
 		var bob: float = sin(t * 2.0) * 10.0
