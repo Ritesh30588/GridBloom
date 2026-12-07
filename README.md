@@ -3,7 +3,7 @@
 Original 10x10 block puzzle game built with Godot 4.x / GDScript.
 Android portrait, offline, original code, visuals, sound effects and music.
 
-**Version 1.1.0 — Christmas Edition** 🎄
+**Version 1.2.0 — Bloom Candy** 🍬
 
 ## Current Status (verified)
 
@@ -15,9 +15,9 @@ Android portrait, offline, original code, visuals, sound effects and music.
 | Classic / Time / Daily modes | ✅ Implemented |
 | Best score save/load | ✅ Implemented |
 | Original sound effects | ✅ 12 synthesized WAVs |
-| Christmas music (Jingle Bells, bells only) | ✅ 25s loop (public-domain melody) |
-| Christmas theme | ✅ Snow, tree, gifts, golden balls, star |
-| Animations (snow, pop, confetti, combo, shake) | ✅ Implemented |
+| Candy music (bells-only loop) | ✅ 25s loop |
+| Bloom Candy theme | ✅ Purple panel, candy blocks, sparkles |
+| Animations (pop, confetti, combo, shake, sparkles) | ✅ Implemented |
 | Power-ups (Bomb, Shuffle) | ✅ Implemented |
 | Android debug APK (GitHub Actions) | ✅ Built & downloaded |
 | Play Store release AAB | ⏳ Not yet (needs release keystore) |
@@ -37,13 +37,14 @@ Android portrait, offline, original code, visuals, sound effects and music.
 Sound and music can be muted separately on the Home screen; both settings are
 saved to `user://settings.cfg`.
 
-## Christmas Edition (v1.1)
+## Bloom Candy Edition (v1.2)
 
-- Original Christmas night background with moon, stars and snowy hills
-- Animated snowfall on the menu and game board
-- Decorated tree, glowing star, baubles, wrapped gifts, golden-ball ornaments
-- Christmas logo with Santa hat and matching launcher icons
-- Festive text, candy-coloured pieces and a pine-green board with gold trim
+- Original purple candy background with soft glow and floating candies
+- Animated sparkles on menu and game board
+- Bloom mascot logo with bobbing animation
+- Mode cards: Classic, Daily, Zen, Journey (coming soon)
+- Candy-coloured pieces and a purple panel board with glow trim
+- Combo ranks: Fresh! → Blooming! → Brilliant! → Legendary!
 - Jingle Bells bell-only loop plus a short jingle (public-domain melody, generated locally)
 - Separate **Sound** and **Music** toggles
 
@@ -58,14 +59,12 @@ Expected output: `TESTS_DONE failures=0`.
 ## Project structure
 
 - `project.godot` — project config (720x1280 portrait, GL Compatibility)
-- `scenes/Home.tscn` — Christmas menu + mode buttons + sound/music toggles
-- `scenes/Main.tscn` — game board scene
-- `scripts/main.gd` — game logic, drawing, animations, power-ups
-- `scripts/home.gd` — menu logic, snow and decorations
+- `scenes/Home.tscn` — Bloom Candy menu + mode cards + sound/music toggles
+- `scripts/home.gd` — menu logic, sparkles and decorations
 - `scripts/audio_manager.gd` — autoload: SFX pool, looping music, mute settings
 - `scripts/game_state.gd` — autoload: selected mode
 - `assets/audio/` — 12 original WAV effects + 25s Jingle Bells theme
-- `assets/images/` — original Christmas logo, background and launcher icons
+- `assets/images/` — original Bloom logo, background and launcher icons
 - `tools/make_sfx.py` — regenerates all sound effects and music (stdlib only)
 - `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons
 - `tools/make_icon.ps1` — regenerates the original logo/icons

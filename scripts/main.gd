@@ -1,10 +1,11 @@
 extends Control
 
-# GridBloom: Block Puzzle — v1.0
+# GridBloom: Block Puzzle — v1.2 Bloom Candy
 # Godot 4.x / GDScript
 #
 # v1 additions: original SFX, placement pop, confetti, floating score,
 # combo banner, subtle screen shake, Bomb + Shuffle power-ups.
+# v1.2: purple candy theme, combo ranks, no Christmas assets.
 
 const BOARD_SIZE := 10
 const CELL := 52.0
@@ -22,12 +23,12 @@ const SHAKE_DURATION := 0.28
 const FLOAT_DURATION := 0.9
 const BANNER_DURATION := 1.0
 
-const BG_TOP := Color(0.04, 0.08, 0.18)
-const BG_BOTTOM := Color(0.10, 0.18, 0.30)
-const PANEL_COLOR := Color(0.05, 0.15, 0.13, 0.97)
-const EMPTY_COLOR := Color(0.10, 0.25, 0.20)
-const DOCK_COLOR := Color(0.07, 0.18, 0.15)
-const GOLD_TRIM := Color(1.0, 0.80, 0.34, 0.55)
+const BG_TOP := Color(0.14, 0.06, 0.22)
+const BG_BOTTOM := Color(0.24, 0.10, 0.34)
+const PANEL_COLOR := Color(0.16, 0.08, 0.26, 0.98)
+const EMPTY_COLOR := Color(0.22, 0.12, 0.32)
+const DOCK_COLOR := Color(0.14, 0.06, 0.22)
+const GOLD_TRIM := Color(1.0, 0.60, 0.90, 0.35)
 const SNOW_COLOR := Color(0.90, 0.95, 1.0)
 
 const SHAPES := [
@@ -46,11 +47,11 @@ const SHAPES := [
 ]
 
 const PALETTE := [
-	Color(0.96, 0.28, 0.31),
-	Color(0.36, 0.82, 0.48),
-	Color(1.00, 0.79, 0.27),
-	Color(0.38, 0.73, 1.00),
-	Color(0.93, 0.94, 0.99),
+	Color(0.95, 0.45, 0.55),
+	Color(0.45, 0.80, 0.95),
+	Color(0.95, 0.75, 0.30),
+	Color(0.55, 0.90, 0.55),
+	Color(0.90, 0.55, 0.95),
 	Color(0.72, 0.48, 1.00),
 	Color(1.00, 0.55, 0.24),
 	Color(1.00, 0.58, 0.77),
@@ -96,10 +97,8 @@ var bombs_left := 1
 var shuffles_left := 1
 var no_moves := false
 
-# Christmas theme
 var bg_tex: Texture2D = null
-var snow := []
-
+var sparkles := []
 # Nodes
 @onready var score_label := $ScoreLabel
 @onready var best_label := $BestLabel
@@ -114,13 +113,13 @@ var snow := []
 
 func _ready() -> void:
 	rng.randomize()
-	if ResourceLoader.exists("res://assets/images/xmas_bg.png"):
-		bg_tex = load("res://assets/images/xmas_bg.png")
-	for i in range(64):
-		snow.append([
+	bg_tex = null
+	var sparkles := []
+	for i in range(40):
+		sparkles.append([
 			rng.randf_range(0.0, 720.0),
 			rng.randf_range(0.0, 1280.0),
-			rng.randf_range(1.2, 4.4),
+			rng.randf_range(0.5, 2.0),
 			rng.randf_range(16.0, 54.0),
 			rng.randf_range(0.0, TAU),
 			rng.randf_range(0.16, 0.62),
@@ -142,13 +141,13 @@ func _ready() -> void:
 
 	spawn_shapes()
 	update_labels()
-	_style_button(restart_button, Color(0.36, 0.82, 0.48))
-	_style_button(home_button, Color(1.00, 0.78, 0.30))
-	_style_button(home_top_button, Color(1.00, 0.78, 0.30))
+	_style_button(restart_button, Color(0.95, 0.45, 0.55))
+	_style_button(home_button, Color(0.55, 0.90, 0.55))
+	_style_button(home_top_button, Color(0.55, 0.90, 0.55))
 	home_top_button.add_theme_font_size_override("font_size", 24)
-	_style_button(shuffle_button, Color(0.34, 0.82, 0.54))
+	_style_button(shuffle_button, Color(0.45, 0.80, 0.95))
 	style_power_button(shuffle_button)
-	_style_button(bomb_button, Color(0.95, 0.32, 0.30))
+	_style_button(bomb_button, Color(0.95, 0.55, 0.95))
 	style_power_button(bomb_button)
 	restart_button.pressed.connect(_on_restart)
 	home_button.pressed.connect(_on_home)
@@ -201,9 +200,9 @@ func _init_board() -> void:
 func _process(delta: float) -> void:
 	var dirty := false
 
-	for s in snow:
+	for s in sparkles:
 		s[1] += s[3] * delta
-		s[0] += sin(Time.get_ticks_msec() / 1600.0 + s[4]) * 8.0 * delta
+		s[0] += sin(Time.get_ticks_msec() / 1600.0 + s[4]) * 6.0 * delta
 		if s[1] > 1290.0:
 			s[1] = -12.0
 			s[0] = rng.randf_range(0.0, 720.0)
@@ -380,13 +379,13 @@ func _clear_lines() -> void:
 		if total >= 2 or combo >= 2:
 			AudioManager.play("combo", -3.0)
 		if total >= 4:
-			combo_text = "BLAST!"
+			combo_text = "LEGENDARY!"
 		elif total == 3:
-			combo_text = "TRIPLE!"
+			combo_text = "BRILLIANT!"
 		elif total == 2:
-			combo_text = "DOUBLE!"
+			combo_text = "BLOOMING!"
 		elif combo >= 2:
-			combo_text = "COMBO x" + str(combo)
+			combo_text = "FRESH! x" + str(combo)
 		if combo_text != "":
 			combo_time = BANNER_DURATION
 		var shake_amount: float = 5.0 + float(total) * 3.0
@@ -666,8 +665,14 @@ func _draw() -> void:
 			var col := BG_TOP.lerp(BG_BOTTOM, f)
 			draw_rect(Rect2(0.0, f * sz.y, sz.x, sz.y / float(bands) + 1.0), col, true)
 
-	for s in snow:
-		draw_circle(Vector2(s[0], s[1]), s[2], Color(SNOW_COLOR.r, SNOW_COLOR.g, SNOW_COLOR.b, s[5]))
+	for s in sparkles:
+		var a: float = 0.30 + 0.70 * abs(sin(Time.get_ticks_msec() / 400.0 + s[4]))
+		draw_circle(Vector2(s[0], s[1]), s[2], Color(1.0, 0.90, 1.0, s[5] * a))
+
+	# Glow behind board
+	for i in range(12):
+		var rad := 220.0 - float(i) * 16.0
+		draw_circle(Vector2(360, 600), rad, Color(1.0, 0.60, 0.90, 0.008))
 
 	var offset := Vector2.ZERO
 	if shake_time > 0.0:
@@ -675,7 +680,7 @@ func _draw() -> void:
 		offset = Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * shake_strength * k
 	draw_set_transform(offset, 0.0, Vector2.ONE)
 
-	# Board panel with soft shadow and a golden Christmas trim
+	# Board panel with soft shadow and candy trim
 	var panel := Rect2(BOARD_ORIGIN - Vector2(16, 16), Vector2(BOARD_SPAN + 32.0, BOARD_SPAN + 32.0))
 	_round_rect(Rect2(panel.position + Vector2(0, 7), panel.size), Color(0, 0, 0, 0.28), 28.0)
 	_round_rect(Rect2(panel.position - Vector2(4, 4), panel.size + Vector2(8, 8)), GOLD_TRIM, 32.0)
