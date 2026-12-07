@@ -110,6 +110,8 @@ var sparkles := []
 @onready var home_top_button := $HomeTopButton
 @onready var shuffle_button := $ShuffleButton
 @onready var bomb_button := $BombButton
+@onready var new_best_badge := $GameOverPanel/Card/NewBestBadge
+@onready var trophy_icon := $GameOverPanel/Card/TrophyIcon
 
 func _ready() -> void:
 	rng.randomize()
@@ -436,11 +438,19 @@ func _end_game() -> void:
 	game_over_panel.modulate = Color(1, 1, 1, 0)
 	var tw := create_tween()
 	tw.tween_property(game_over_panel, "modulate:a", 1.0, 0.28)
-	$GameOverPanel/Card/FinalScore.text = "Score: " + str(score)
+	var is_new_best := score > best_score
+	if is_new_best:
+		best_score = score
+		new_best_badge.visible = true
+		trophy_icon.visible = true
+		_save()
+	$GameOverPanel/Card/FinalScore.text = str(score)
+	$GameOverPanel/Card/BestScoreLabel.text = "Best: " + str(best_score)
 	AudioManager.play("gameover", -2.0)
 	shake_time = SHAKE_DURATION
 	shake_strength = 10.0
-	_save()
+	if not is_new_best:
+		_save()
 
 # ---------- Power-ups ----------
 
@@ -700,6 +710,9 @@ func _draw() -> void:
 	_draw_bomb_hint()
 	_draw_no_moves_hint()
 
+	if game_over_panel.visible:
+		_draw_trophy()
+
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_board() -> void:
@@ -819,6 +832,17 @@ func _draw_no_moves_hint() -> void:
 	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	draw_string(font, Vector2((view_w - w) * 0.5, 822.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.55, 0.35, 0.95))
 
+func _draw_trophy() -> void:
+	var cx := 360.0
+	var cy := 130.0
+	var scale := 1.0 + 0.1 * sin(Time.get_ticks_msec() / 200.0)
+	draw_rect(Rect2(cx - 14 * scale, cy + 20 * scale, 28 * scale, 8 * scale), Color(1, 0.85, 0.2, 1), true, 3)
+	draw_rect(Rect2(cx - 18 * scale, cy + 8 * scale, 36 * scale, 14 * scale), Color(1, 0.85, 0.2, 1), true, 4)
+	draw_rect(Rect2(cx - 22 * scale, cy, 44 * scale, 8 * scale), Color(1, 0.85, 0.2, 1), true, 4)
+	draw_rect(Rect2(cx - 26 * scale, cy + 4 * scale, 6 * scale, 12 * scale), Color(1, 0.85, 0.2, 0.7), true, 3)
+	draw_rect(Rect2(cx + 20 * scale, cy + 4 * scale, 6 * scale, 12 * scale), Color(1, 0.85, 0.2, 0.7), true, 3)
+	draw_rect(Rect2(cx - 10 * scale, cy + 2 * scale, 20 * scale, 4 * scale), Color(1, 1, 1, 0.4), true, 2)
+
 # ---------- UI / persistence ----------
 
 func update_labels() -> void:
@@ -836,6 +860,8 @@ func _on_restart() -> void:
 	game_over = false
 	game_over_panel.visible = false
 	game_over_panel.modulate = Color(1, 1, 1, 1)
+	new_best_badge.visible = false
+	trophy_icon.visible = false
 	score = 0
 	combo = 0
 	lines_total = 0
