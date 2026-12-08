@@ -11,12 +11,14 @@ Android portrait, offline, original code, visuals, sound effects and music.
 |------|--------|
 | Godot import (headless) | ✅ No errors |
 | Home / game scene run | ✅ No errors |
-| Logic tests (14 checks) | ✅ 14/14 PASS |
+| Logic tests (15 checks) | ✅ 15/15 PASS |
 | Classic / Time / Daily modes | ✅ Implemented |
-| Best score save/load | ✅ Implemented |
+| Adventure mode (96 levels) | ✅ Implemented |
+| Loading splash screen | ✅ Implemented |
+| Best score + adventure progress save/load | ✅ Implemented |
 | Original sound effects | ✅ 12 synthesized WAVs |
-| Candy music (bells-only loop) | ✅ 25s loop |
-| Bloom Candy theme | ✅ Purple panel, candy blocks, sparkles |
+| Bloom Candy music | ✅ 32s original loop |
+| Bloom Candy theme | ✅ Blue gradient, candy blocks, sparkles |
 | Animations (pop, confetti, combo, shake, sparkles) | ✅ Implemented |
 | Power-ups (Bomb, Shuffle) | ✅ Implemented |
 | Android debug APK (GitHub Actions) | ✅ Built & downloaded |
@@ -25,7 +27,7 @@ Android portrait, offline, original code, visuals, sound effects and music.
 ## How to play
 
 1. Open the project in Godot 4.x and press **F5**, or install the APK.
-2. Choose Classic / 3-Minute / Daily.
+2. Choose **Adventure**, **Classic**, **3-Minute** or **Daily**.
 3. Drag a shape from the bottom slots onto the 10x10 board.
 4. Fill a full row or column to clear it. Score: 10/cell, 100/line,
    combo & simultaneous bonuses.
@@ -34,19 +36,25 @@ Android portrait, offline, original code, visuals, sound effects and music.
    the game waits for you instead of ending.
 6. Game over panel offers "Play Again" and "Home".
 
+**Adventure:** 96 levels on an 8x12 map. Each level has a target score and
+awards 1–3 stars. Clear a level to unlock the next one; progress and stars
+are saved to `user://adventure.json`.
+
 Sound and music can be muted separately on the Home screen; both settings are
 saved to `user://settings.cfg`.
 
 ## Bloom Candy Edition (v1.2)
 
-- Original purple candy background with soft glow and floating candies
-- Animated sparkles on menu and game board
-- Bloom mascot logo with bobbing animation
-- Mode cards: Classic, Daily, Zen, Journey (coming soon)
-- Candy-coloured pieces and a purple panel board with glow trim
-- Combo ranks: Fresh! → Blooming! → Brilliant! → Legendary!
-- Jingle Bells bell-only loop plus a short jingle (public-domain melody, generated locally)
-- Separate **Sound** and **Music** toggles
+- Blue Block Blast-style home with a colourful per-letter logo and crown
+- Rotating candy-block loading splash with progress bar
+- Adventure map: 96 levels with locks, stars and a trophy
+- Mode cards: Adventure, Classic, Daily Challenge
+- Candy-coloured pieces on a blue panel board with glossy trim
+- Combo ranks: Good! → Combo → Perfect! → Brilliant! → Legendary Combo!
+- Original 32s "Bloom Candy" music loop (generated locally) + 12 SFX
+- Separate **Sound** and **Music** toggles (music starts off)
+- "No Space Left" banner and game-over heading when the board is stuck
+- Level-complete panel with stars, Next Level and Map buttons
 
 ## Run the automated tests
 
@@ -59,13 +67,20 @@ Expected output: `TESTS_DONE failures=0`.
 ## Project structure
 
 - `project.godot` — project config (720x1280 portrait, GL Compatibility)
-- `scenes/Home.tscn` — Bloom Candy menu + mode cards + sound/music toggles
+- `scenes/Loading.tscn` — blue splash with rotating candy blocks
+- `scenes/Home.tscn` — blue menu + Adventure/Classic/Daily + settings
+- `scenes/Adventure.tscn` — 96-level adventure map
+- `scenes/Main.tscn` — game board, HUD, game-over and level-complete panels
 - `scripts/home.gd` — menu logic, sparkles and decorations
+- `scripts/adventure.gd` — level map, locks, stars and level start
+- `scripts/loading.gd` — splash animation and auto-advance
+- `scripts/main.gd` — board logic, scoring, power-ups, combo and panels
 - `scripts/audio_manager.gd` — autoload: SFX pool, looping music, mute settings
-- `scripts/game_state.gd` — autoload: selected mode
-- `assets/audio/` — 12 original WAV effects + 25s Jingle Bells theme
-- `assets/images/` — original Bloom logo, background and launcher icons
-- `tools/make_sfx.py` — regenerates all sound effects and music (stdlib only)
+- `scripts/game_state.gd` — autoload: selected mode/level + adventure progress
+- `assets/audio/` — 12 original WAV effects + 32s Bloom Candy loop
+- `assets/images/` — original logo, background and launcher icons
+- `tools/make_sfx.py` — regenerates all sound effects
+- `tools/make_music_v12.py` — regenerates the Bloom Candy music loop
 - `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons
 - `tools/make_icon.ps1` — regenerates the original logo/icons
 - `tests/` — headless logic + audio tests

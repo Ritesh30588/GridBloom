@@ -8,8 +8,8 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 | Version | Code | Theme | Kab |
 |---------|------|-------|-----|
 | v1.0.0 | 1 | Classic | Archive (tag `v1.0.0`) |
-| v1.1.0 | 2 | Christmas | Abhi (tag `v1.1.0`, branch `season/christmas-v1.1`) |
-| v1.2.0 | 3 | Classic (normal) | Christmas ke baad |
+| v1.1.0 | 2 | Christmas | Tag `v1.1.0`, branch `season/christmas-v1.1` |
+| v1.2.0 | 3 | Bloom Candy + Adventure | Abhi (branch `release/v1.2.0`) |
 | v1.3.0 | 4 | Next feature | Aage |
 
 **Rules:**
@@ -24,9 +24,9 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 
 ## 2. Git model
 
-- `main` — latest code (abhi Christmas v1.1 hai).
+- `main` — latest released code (abhi Christmas v1.1 hai).
 - `season/christmas-v1.1` — Christmas ka frozen snapshot. Emergency fix yahan.
-- `release/v1.2.0` — normal version ka kaam (Christmas ke baad banega).
+- `release/v1.2.0` — Bloom Candy + Adventure ka kaam (current).
 - Tags — har released build ka permanent point.
 
 ### Current tags (already pushed)
@@ -84,22 +84,25 @@ Dry run (sirf dikhata hai, likhta nahi):
 powershell -ExecutionPolicy Bypass -File tools/bump_version.ps1 -Version 1.2.0 -Code 3 -DryRun
 ```
 
-## 4. Christmas → Classic switch (v1.2.0)
+## 4. Christmas → Bloom Candy switch (v1.2.0)
 
-Ye files change hongi:
+Ye files change hui hain:
 
-| File | Christmas (abhi) | Classic (v1.2) |
-|------|------------------|----------------|
-| `scripts/home.gd` | `xmas_bg.png`, `logo_xmas.png`, snow, tree, gifts, ornaments | normal gradient + `logo.png`, decorations off |
-| `scripts/main.gd` | `xmas_bg.png`, snow, pine board, gold trim | normal gradient/colors |
-| `scenes/Home.tscn` | "CHRISTMAS EDITION", "Merry Christmas!", festive colors | "BLOCK PUZZLE", normal colors |
-| `project.godot` | `icon_xmas_512.png` | `icon_512.png` |
+| File | Christmas (v1.1) | Bloom Candy (v1.2) |
+|------|------------------|--------------------|
+| `scripts/home.gd` | `xmas_bg.png`, `logo_xmas.png`, snow, tree, gifts | blue gradient, colourful logo, floating candy blocks |
+| `scripts/main.gd` | snow, pine board, gold trim | blue board, candy pieces, combo banner, progress bar |
+| `scenes/Home.tscn` | "CHRISTMAS EDITION" | Adventure / Classic / Daily + settings |
+| `scenes/Loading.tscn` | — | rotating candy-block splash |
+| `scenes/Adventure.tscn` | — | 96-level map with stars/locks |
+| `project.godot` | `icon_xmas_512.png` | `icon_512.png`, main scene = Loading |
 | `export_presets.cfg` | `icon_xmas_192.png` | `icon_192.png` |
-| `scripts/audio_manager.gd` | `xmas_theme.wav` | neutral/normal track (ya music default off) |
+| `scripts/audio_manager.gd` | `xmas_theme.wav` | `bloom_candy.wav` (32s original loop) |
 
-**Music note:** Christmas music ko normal version me default mat chhodo.
-`AudioManager.MUSIC_PATH` ko neutral track par shift karo, warna Jan me bhi
-bell music bajti rahegi.
+**Music note:** v1.2 uses a brand-new original 32s "Bloom Candy" loop.
+Christmas music (`xmas_theme.wav`) repo me seasonal reuse ke liye rakhi hai,
+lekin normal version me load nahi hoti. Music default off hai; user Home ke
+settings se on kar sakta hai.
 
 Christmas assets delete karne ki zaroorat nahi. Repo me rakhne se agli baar
 season me reuse ho jayenge.
@@ -129,7 +132,7 @@ Copy-paste checklist:
   --headless --path "C:\Users\ASUS\GridBloom" res://tests/Test.tscn
 ```
 
-Expected: `TESTS_DONE failures=0` (abhi 14/14).
+Expected: `TESTS_DONE failures=0` (abhi 15/15).
 
 ### Preview
 
@@ -137,6 +140,12 @@ Expected: `TESTS_DONE failures=0` (abhi 14/14).
 & "C:\Users\ASUS\Downloads\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe" `
   --path "C:\Users\ASUS\GridBloom" --rendering-driver opengl3 `
   res://tools/Capture.tscn -- res://scenes/Home.tscn res://build/home_check.png
+```
+
+Adventure HUD preview (optional third arg `adventure` + level):
+
+```powershell
+... res://tools/Capture.tscn -- res://scenes/Main.tscn res://build/main_adv.png adventure 5
 ```
 
 ## 6. APK vs AAB

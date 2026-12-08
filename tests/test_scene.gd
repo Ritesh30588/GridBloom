@@ -190,5 +190,17 @@ func _ready() -> void:
 	else:
 		print("PASS music load (loop_end=", music_stream.loop_end, ")")
 
+	# TEST 14: adventure target and star thresholds
+	var t1: bool = GameState.level_target(1) == 300 and GameState.level_target(5) == 780
+	var s0: bool = GameState.level_stars(1, 299) == 0
+	var s1: bool = GameState.level_stars(1, 300) == 1
+	var s2: bool = GameState.level_stars(1, 390) == 2
+	var s3: bool = GameState.level_stars(1, 510) == 3
+	if not (t1 and s0 and s1 and s2 and s3):
+		print("FAIL adventure stars: target=", GameState.level_target(1), " s0=", s0, " s1=", s1, " s2=", s2, " s3=", s3)
+		failures += 1
+	else:
+		print("PASS adventure target/stars")
+
 	print("TESTS_DONE failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)

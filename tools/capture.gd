@@ -5,6 +5,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		scene_path = args[0]
+	if args.size() > 2 and args[2] == "adventure":
+		GameState.selected_mode = "adventure"
+		GameState.selected_level = int(args[3]) if args.size() > 3 else 1
 	var packed = load(scene_path)
 	if packed == null:
 		print("CAPTURE_FAIL load ", scene_path)

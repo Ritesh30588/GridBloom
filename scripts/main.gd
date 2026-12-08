@@ -23,12 +23,12 @@ const SHAKE_DURATION := 0.28
 const FLOAT_DURATION := 0.9
 const BANNER_DURATION := 1.0
 
-const BG_TOP := Color(0.20, 0.08, 0.30)
-const BG_BOTTOM := Color(0.10, 0.04, 0.18)
-const PANEL_COLOR := Color(0.22, 0.12, 0.34, 0.98)
-const EMPTY_COLOR := Color(0.28, 0.16, 0.40)
-const DOCK_COLOR := Color(0.20, 0.10, 0.28)
-const GOLD_TRIM := Color(1.0, 0.70, 0.95, 0.40)
+const BG_TOP := Color(0.16, 0.34, 0.78)
+const BG_BOTTOM := Color(0.07, 0.14, 0.38)
+const PANEL_COLOR := Color(0.13, 0.24, 0.50, 0.98)
+const EMPTY_COLOR := Color(0.17, 0.30, 0.58)
+const DOCK_COLOR := Color(0.12, 0.22, 0.46)
+const GOLD_TRIM := Color(0.55, 0.78, 1.0, 0.40)
 const SNOW_COLOR := Color(0.90, 0.95, 1.0)
 
 const SHAPES := [
@@ -76,6 +76,18 @@ var mode := "classic"
 var time_left := 180.0
 var rng := RandomNumberGenerator.new()
 
+# Adventure
+var level := 1
+var target_score := 0
+var level_complete := false
+
+# Game-over / level-complete state
+var new_best_this_run := false
+var end_reason := "GAME OVER"
+
+# Combo banner colour
+var combo_color := Color(1.0, 0.86, 0.30)
+
 var flash_rows := []
 var flash_cols := []
 var flash_time := 0.0
@@ -111,7 +123,15 @@ var sparkles := []
 @onready var shuffle_button := $ShuffleButton
 @onready var bomb_button := $BombButton
 @onready var new_best_badge := $GameOverPanel/Card/NewBestBadge
-@onready var trophy_icon := $GameOverPanel/Card/TrophyIcon
+@onready var heading_label := $GameOverPanel/Card/Heading
+@onready var final_score_label := $GameOverPanel/Card/FinalScore
+@onready var best_score_label := $GameOverPanel/Card/BestScoreLabel
+@onready var level_panel := $LevelPanel
+@onready var level_title := $LevelPanel/Card/Title
+@onready var stars_label := $LevelPanel/Card/StarsLabel
+@onready var level_score_label := $LevelPanel/Card/LevelScore
+@onready var next_button := $LevelPanel/Card/NextButton
+@onready var level_home_button := $LevelPanel/Card/HomeButton
 
 func _ready() -> void:
 	rng.randomize()
@@ -134,6 +154,9 @@ func _ready() -> void:
 
 	if typeof(GameState) != TYPE_NIL:
 		mode = GameState.selected_mode
+		if mode == "adventure":
+			level = GameState.selected_level
+			target_score = GameState.level_target(level)
 
 	if mode == "daily":
 		var d := Time.get_date_dict_from_system()
@@ -151,11 +174,15 @@ func _ready() -> void:
 	style_power_button(shuffle_button)
 	_style_button(bomb_button, Color(0.95, 0.55, 1.0))
 	style_power_button(bomb_button)
+	_style_button(next_button, Color(0.50, 0.85, 1.0))
+	_style_button(level_home_button, Color(0.60, 0.95, 0.60))
 	restart_button.pressed.connect(_on_restart)
 	home_button.pressed.connect(_on_home)
 	home_top_button.pressed.connect(_on_home)
 	shuffle_button.pressed.connect(_on_shuffle_pressed)
 	bomb_button.pressed.connect(_on_bomb_pressed)
+	next_button.pressed.connect(_on_next_level)
+	level_home_button.pressed.connect(_on_home)
 	_update_power_buttons()
 	queue_redraw()
 	set_process(true)
@@ -381,15 +408,21 @@ func _clear_lines() -> void:
 		if total >= 2 or combo >= 2:
 			AudioManager.play("combo", -3.0)
 		if total >= 4:
-			combo_text = "LEGENDARY!"
+			combo_text = "LEGENDARY COMBO!"
+			combo_color = Color(1.0, 0.82, 0.25)
 		elif total == 3:
 			combo_text = "BRILLIANT!"
+			combo_color = Color(1.0, 0.42, 0.48)
 		elif total == 2:
-			combo_text = "BLOOMING!"
+			combo_text = "PERFECT!"
+			combo_color = Color(1.0, 0.58, 0.86)
 		elif combo >= 2:
-			combo_text = "FRESH! x" + str(combo)
-		if combo_text != "":
-			combo_time = BANNER_DURATION
+			combo_text = "COMBO " + str(combo)
+			combo_color = Color(0.55, 0.86, 1.0)
+		else:
+			combo_text = "GOOD!"
+			combo_color = Color(0.58, 1.0, 0.64)
+		combo_time = BANNER_DURATION
 		var shake_amount: float = 5.0 + float(total) * 3.0
 		if combo >= 3:
 			shake_amount += 3.0
@@ -404,11 +437,16 @@ func _clear_lines() -> void:
 				board[y][x] = null
 		if score > best_score:
 			best_score = score
+			new_best_this_run = true
 			_save()
+		if mode == "adventure" and not level_complete and score >= target_score:
+			_complete_level()
 	else:
 		combo = 0
 
 func _check_game_over() -> bool:
+	if game_over or level_complete:
+		return true
 	if current_shapes.is_empty():
 		return false
 	for cells in current_shapes:
@@ -420,45 +458,83 @@ func _check_game_over() -> bool:
 	if bombs_left > 0 or shuffles_left > 0:
 		if not no_moves:
 			no_moves = true
-			combo_text = "NO MOVES!"
+			combo_text = "NO SPACE LEFT!"
+			combo_color = Color(1.0, 0.48, 0.38)
 			combo_time = BANNER_DURATION
 			AudioManager.play("invalid", -4.0)
 		return false
 	no_moves = false
+	end_reason = "NO SPACE LEFT"
 	_end_game()
 	return true
 
 func _end_game() -> void:
-	if game_over:
+	if game_over or level_complete:
 		return
 	game_over = true
 	bomb_mode = false
 	_update_power_buttons()
+	if score > best_score:
+		best_score = score
+		new_best_this_run = true
 	game_over_panel.visible = true
 	game_over_panel.modulate = Color(1, 1, 1, 0)
 	var tw := create_tween()
 	tw.tween_property(game_over_panel, "modulate:a", 1.0, 0.28)
-	var is_new_best := score > best_score
-	if is_new_best:
-		best_score = score
-		new_best_badge.visible = true
-		trophy_icon.visible = true
-		_save()
-	$GameOverPanel/Card/FinalScore.text = str(score)
-	$GameOverPanel/Card/BestScoreLabel.text = "Best: " + str(best_score)
+	if mode == "time" and time_left <= 0.0:
+		heading_label.text = "TIME'S UP"
+	else:
+		heading_label.text = end_reason
+	new_best_badge.visible = new_best_this_run
+	final_score_label.text = str(score)
+	best_score_label.text = "Best: " + str(best_score)
 	AudioManager.play("gameover", -2.0)
 	shake_time = SHAKE_DURATION
 	shake_strength = 10.0
-	if not is_new_best:
-		_save()
+	_save()
+
+func _complete_level() -> void:
+	if level_complete or game_over:
+		return
+	level_complete = true
+	bomb_mode = false
+	_update_power_buttons()
+	var stars := 1
+	if typeof(GameState) != TYPE_NIL:
+		stars = GameState.complete_level(level, score)
+	level_title.text = "LEVEL " + str(level) + " COMPLETE!"
+	stars_label.text = _stars_text(stars)
+	level_score_label.text = str(score)
+	next_button.visible = typeof(GameState) == TYPE_NIL or level < GameState.MAX_LEVEL
+	level_panel.visible = true
+	level_panel.modulate = Color(1, 1, 1, 0)
+	var tw := create_tween()
+	tw.tween_property(level_panel, "modulate:a", 1.0, 0.28)
+	AudioManager.play("combo", -2.0)
+	AudioManager.play("clear", -3.0)
+	shake_time = SHAKE_DURATION
+	shake_strength = 8.0
+	_save()
+
+func _stars_text(stars: int) -> String:
+	var out := ""
+	for i in range(3):
+		out += ("★" if i < stars else "☆")
+		if i < 2:
+			out += " "
+	return out
+
+func _check_level_progress() -> void:
+	if mode == "adventure" and not level_complete and target_score > 0 and score >= target_score:
+		_complete_level()
 
 # ---------- Power-ups ----------
 
 func _update_power_buttons() -> void:
 	shuffle_button.text = "Shuffle (%d)" % shuffles_left
-	shuffle_button.disabled = shuffles_left <= 0 or game_over
+	shuffle_button.disabled = shuffles_left <= 0 or game_over or level_complete
 	bomb_button.text = "Tap cell!" if bomb_mode else ("Bomb (%d)" % bombs_left)
-	bomb_button.disabled = bombs_left <= 0 or game_over
+	bomb_button.disabled = bombs_left <= 0 or game_over or level_complete
 
 func _on_shuffle_pressed() -> void:
 	if game_over or shuffles_left <= 0:
@@ -533,7 +609,7 @@ func _point_to_cell(pos: Vector2) -> Vector2i:
 # ---------- Input ----------
 
 func _input(event: InputEvent) -> void:
-	if game_over:
+	if game_over or level_complete:
 		return
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -599,6 +675,7 @@ func _try_drop(pos: Vector2) -> void:
 			})
 		if current_shapes.is_empty():
 			spawn_shapes()
+		_check_level_progress()
 		_check_game_over()
 	else:
 		dragging_index = -1
@@ -682,7 +759,7 @@ func _draw() -> void:
 	# Glow behind board
 	for i in range(12):
 		var rad := 220.0 - float(i) * 16.0
-		draw_circle(Vector2(360, 600), rad, Color(1.0, 0.60, 0.90, 0.008))
+		draw_circle(Vector2(360, 600), rad, Color(0.45, 0.75, 1.0, 0.010))
 
 	var offset := Vector2.ZERO
 	if shake_time > 0.0:
@@ -706,12 +783,10 @@ func _draw() -> void:
 		_draw_shape_at(current_shapes[dragging_index], dragging_pos - grab_offset, shape_colors[dragging_index], 1.0)
 	_draw_particles()
 	_draw_floaters()
+	_draw_progress()
 	_draw_banner()
 	_draw_bomb_hint()
 	_draw_no_moves_hint()
-
-	if game_over_panel.visible:
-		_draw_trophy()
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -797,17 +872,37 @@ func _draw_floaters() -> void:
 		draw_string(font, draw_pos + Vector2(2, 2), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, a * 0.55))
 		draw_string(font, draw_pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(col.r, col.g, col.b, a))
 
+func _draw_progress() -> void:
+	if mode != "adventure" or target_score <= 0:
+		return
+	var view_w: float = get_viewport_rect().size.x
+	var bar_w := 440.0
+	var x := (view_w - bar_w) * 0.5
+	var y := 132.0
+	var h := 16.0
+	var frac: float = clampf(float(score) / float(target_score), 0.0, 1.0)
+	_round_rect(Rect2(x - 2.0, y - 2.0, bar_w + 4.0, h + 4.0), Color(0.05, 0.10, 0.24, 0.85), 10.0)
+	if frac > 0.0:
+		_round_rect(Rect2(x, y, bar_w * frac, h), Color(0.38, 0.86, 1.0), 8.0)
+	_round_rect(Rect2(x, y, bar_w, h), Color(0.55, 0.78, 1.0, 0.35), 8.0)
+	var font := ThemeDB.fallback_font
+	var txt := "Level %d  •  Target %d" % [level, target_score]
+	var fs := 17
+	var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(font, Vector2((view_w - tw) * 0.5, y - 8.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.88, 0.94, 1.0, 0.92))
+
 func _draw_banner() -> void:
 	if combo_time <= 0.0 or combo_text == "":
 		return
 	var font := ThemeDB.fallback_font
-	var size := 54
+	var size := 50
 	var view_w: float = get_viewport_rect().size.x
 	var w: float = font.get_string_size(combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var alpha: float = clampf(combo_time / 0.35, 0.0, 1.0)
-	var pos := Vector2((view_w - w) * 0.5, BOARD_ORIGIN.y + 122.0 - (1.0 - combo_time) * 10.0)
+	var rise: float = (1.0 - clampf(combo_time / BANNER_DURATION, 0.0, 1.0)) * 14.0
+	var pos := Vector2((view_w - w) * 0.5, BOARD_ORIGIN.y + 258.0 - rise)
 	draw_string(font, pos + Vector2(3, 3), combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.55 * alpha))
-	draw_string(font, pos, combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.86, 0.30, alpha))
+	draw_string(font, pos, combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(combo_color.r, combo_color.g, combo_color.b, alpha))
 
 func _draw_bomb_hint() -> void:
 	if not bomb_mode:
@@ -846,22 +941,38 @@ func _draw_trophy() -> void:
 # ---------- UI / persistence ----------
 
 func update_labels() -> void:
-	score_label.text = "Score: " + str(score)
+	score_label.text = str(score)
+	best_label.visible = mode != "adventure"
 	best_label.text = "Best: " + str(best_score)
-	lines_label.text = "Lines: " + str(lines_total)
+	if mode == "adventure":
+		lines_label.text = "★ " + str(_total_stars())
+	else:
+		lines_label.text = "Lines " + str(lines_total)
 	if mode == "time":
 		timer_label.visible = true
 		timer_label.text = "Time: " + str(int(ceil(time_left)))
 	else:
 		timer_label.visible = false
 
+func _total_stars() -> int:
+	if typeof(GameState) == TYPE_NIL:
+		return 0
+	var total := 0
+	for k in GameState.adventure_stars.keys():
+		total += int(GameState.adventure_stars[k])
+	return total
+
 func _on_restart() -> void:
 	AudioManager.play("click", -4.0)
 	game_over = false
+	level_complete = false
+	new_best_this_run = false
+	end_reason = "GAME OVER"
 	game_over_panel.visible = false
 	game_over_panel.modulate = Color(1, 1, 1, 1)
+	level_panel.visible = false
+	level_panel.modulate = Color(1, 1, 1, 1)
 	new_best_badge.visible = false
-	trophy_icon.visible = false
 	score = 0
 	combo = 0
 	lines_total = 0
@@ -883,9 +994,19 @@ func _on_restart() -> void:
 	update_labels()
 	queue_redraw()
 
+func _on_next_level() -> void:
+	AudioManager.play("click", -4.0)
+	if typeof(GameState) != TYPE_NIL:
+		GameState.selected_mode = "adventure"
+		GameState.selected_level = mini(level + 1, GameState.MAX_LEVEL)
+	get_tree().change_scene_to_file("res://scenes/Main.tscn")
+
 func _on_home() -> void:
 	AudioManager.play("click", -4.0)
-	get_tree().change_scene_to_file("res://scenes/Home.tscn")
+	if mode == "adventure":
+		get_tree().change_scene_to_file("res://scenes/Adventure.tscn")
+	else:
+		get_tree().change_scene_to_file("res://scenes/Home.tscn")
 
 func _load_save() -> void:
 	if not FileAccess.file_exists("user://savegame.json"):
