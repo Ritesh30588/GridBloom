@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3 uid="uid://gridbloommain"]
+[gd_scene load_steps=5 format=3 uid="uid://gridbloommain"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/trophy_display.gd" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 bg_color = Color(0.16, 0.24, 0.52, 0.98)
@@ -59,35 +60,50 @@ horizontal_alignment = 1
 
 [node name="LinesLabel" type="Label" parent="."]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 80.0
-offset_right = 220.0
-offset_bottom = 112.0
+offset_left = 24.0
+offset_top = 78.0
+offset_right = 270.0
+offset_bottom = 108.0
 theme_override_colors/font_color = Color(0.80, 0.88, 1.0, 0.9)
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 20
 text = "Lines 0"
 
 [node name="TimerLabel" type="Label" parent="."]
 layout_mode = 0
-offset_left = 500.0
-offset_top = 24.0
+offset_left = 460.0
+offset_top = 84.0
 offset_right = 700.0
-offset_bottom = 70.0
+offset_bottom = 118.0
 theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 30
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 26
 text = "Time: 180"
 horizontal_alignment = 2
 
-[node name="HomeTopButton" type="Button" parent="."]
+[node name="GearButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 138.0
-offset_bottom = 74.0
-theme_override_font_sizes/font_size = 20
-text = "< Back"
+offset_left = 614.0
+offset_top = 22.0
+offset_right = 698.0
+offset_bottom = 98.0
+theme_override_font_sizes/font_size = 34
+text = "⚙"
+
+[node name="GearDot" type="Label" parent="GearButton"]
+layout_mode = 0
+offset_left = 52.0
+offset_top = -8.0
+offset_right = 86.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(1, 0.26, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.35, 0.05, 0.10, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 30
+text = "●"
+horizontal_alignment = 1
 
 [node name="ShuffleButton" type="Button" parent="."]
 layout_mode = 0
@@ -106,6 +122,90 @@ offset_right = 650.0
 offset_bottom = 1178.0
 theme_override_font_sizes/font_size = 26
 text = "Bomb (1)"
+
+[node name="SettingsPanel" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="SettingsPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.68)
+
+[node name="Card" type="Panel" parent="SettingsPanel"]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 300.0
+offset_right = 630.0
+offset_bottom = 980.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Title" type="Label" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 28.0
+offset_right = 540.0
+offset_bottom = 88.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 42
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="SoundButton" type="Button" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 120.0
+offset_right = 250.0
+offset_bottom = 200.0
+theme_override_font_sizes/font_size = 24
+text = "Sound: ON"
+
+[node name="MusicButton" type="Button" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 290.0
+offset_top = 120.0
+offset_right = 500.0
+offset_bottom = 200.0
+theme_override_font_sizes/font_size = 24
+text = "Music: OFF"
+
+[node name="ResumeButton" type="Button" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 238.0
+offset_right = 480.0
+offset_bottom = 318.0
+theme_override_font_sizes/font_size = 30
+text = "Resume"
+
+[node name="ReplayButton" type="Button" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 344.0
+offset_right = 480.0
+offset_bottom = 424.0
+theme_override_font_sizes/font_size = 30
+text = "Replay"
+
+[node name="HomeButton" type="Button" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 450.0
+offset_right = 480.0
+offset_bottom = 530.0
+theme_override_font_sizes/font_size = 30
+text = "Home"
 
 [node name="GameOverPanel" type="Control" parent="."]
 visible = false
@@ -128,34 +228,55 @@ color = Color(0, 0, 0, 0.65)
 [node name="Card" type="Panel" parent="GameOverPanel"]
 layout_mode = 0
 offset_left = 100.0
-offset_top = 360.0
+offset_top = 340.0
 offset_right = 620.0
 offset_bottom = 960.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
+[node name="TrophyDisplay" type="Control" parent="GameOverPanel/Card"]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 6.0
+offset_right = 330.0
+offset_bottom = 126.0
+script = ExtResource("2")
+
 [node name="Heading" type="Label" parent="GameOverPanel/Card"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 34.0
+offset_top = 112.0
 offset_right = 520.0
-offset_bottom = 86.0
+offset_bottom = 152.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 text = "GAME OVER"
+horizontal_alignment = 1
+
+[node name="PercentLabel" type="Label" parent="GameOverPanel/Card"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 150.0
+offset_right = 520.0
+offset_bottom = 180.0
+theme_override_colors/font_color = Color(1, 0.86, 0.34, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
+text = "Better than 50%!"
 horizontal_alignment = 1
 
 [node name="NewBestBadge" type="Label" parent="GameOverPanel/Card"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 90.0
+offset_top = 180.0
 offset_right = 520.0
-offset_bottom = 130.0
+offset_bottom = 208.0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
 text = "NEW BEST!"
 horizontal_alignment = 1
 visible = false
@@ -163,22 +284,22 @@ visible = false
 [node name="FinalScore" type="Label" parent="GameOverPanel/Card"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 150.0
+offset_top = 206.0
 offset_right = 520.0
-offset_bottom = 250.0
+offset_bottom = 288.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 78
+theme_override_font_sizes/font_size = 72
 text = "0"
 horizontal_alignment = 1
 
 [node name="BestScoreLabel" type="Label" parent="GameOverPanel/Card"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 258.0
+offset_top = 290.0
 offset_right = 520.0
-offset_bottom = 292.0
+offset_bottom = 318.0
 theme_override_colors/font_color = Color(0.95, 0.8, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
 theme_override_constants/outline_size = 3
@@ -189,18 +310,18 @@ horizontal_alignment = 1
 [node name="RestartButton" type="Button" parent="GameOverPanel/Card"]
 layout_mode = 0
 offset_left = 60.0
-offset_top = 330.0
+offset_top = 334.0
 offset_right = 460.0
-offset_bottom = 414.0
+offset_bottom = 408.0
 theme_override_font_sizes/font_size = 30
 text = "Play again"
 
 [node name="HomeButton" type="Button" parent="GameOverPanel/Card"]
 layout_mode = 0
 offset_left = 60.0
-offset_top = 432.0
+offset_top = 424.0
 offset_right = 460.0
-offset_bottom = 516.0
+offset_bottom = 498.0
 theme_override_font_sizes/font_size = 30
 text = "Home"
 
@@ -239,7 +360,7 @@ offset_bottom = 104.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 44
+theme_override_font_sizes/font_size = 40
 text = "LEVEL COMPLETE!"
 horizontal_alignment = 1
 
@@ -253,7 +374,7 @@ theme_override_colors/font_color = Color(1, 0.88, 0.30, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.22, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 56
-text = "* * *"
+text = "★ ★ ★"
 horizontal_alignment = 1
 
 [node name="LevelScore" type="Label" parent="LevelPanel/Card"]

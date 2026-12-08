@@ -9,8 +9,9 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 |---------|------|-------|-----|
 | v1.0.0 | 1 | Classic | Archive (tag `v1.0.0`) |
 | v1.1.0 | 2 | Christmas | Tag `v1.1.0`, branch `season/christmas-v1.1` |
-| v1.2.0 | 3 | Bloom Candy + Adventure | Abhi (branch `release/v1.2.0`) |
-| v1.3.0 | 4 | Next feature | Aage |
+| v1.2.0 | 3 | Bloom Candy (first build) | Tag `v1.2.0` (superseded) |
+| v1.2.1 | 4 | Bloom Candy polish (HUD, pause, trophy, corner) | Abhi (branch `release/v1.2.0`) |
+| v1.3.0 | 5 | Next feature | Aage |
 
 **Rules:**
 
@@ -84,8 +85,10 @@ Dry run (sirf dikhata hai, likhta nahi):
 powershell -ExecutionPolicy Bypass -File tools/bump_version.ps1 -Version 1.2.0 -Code 3 -DryRun
 ```
 
-## 4. Christmas → Bloom Candy switch (v1.2.0)
+## 4. Christmas → Bloom Candy switch (v1.2.x)
 
+v1.2.0 pehla Bloom Candy build tha; v1.2.1 me gameplay HUD polish aaya
+(crown score, gear pause menu, trophy percentile, Corner Bloom popup).
 Ye files change hui hain:
 
 | File | Christmas (v1.1) | Bloom Candy (v1.2) |
@@ -132,7 +135,7 @@ Copy-paste checklist:
   --headless --path "C:\Users\ASUS\GridBloom" res://tests/Test.tscn
 ```
 
-Expected: `TESTS_DONE failures=0` (abhi 15/15).
+Expected: `TESTS_DONE failures=0` (abhi 19/19).
 
 ### Preview
 

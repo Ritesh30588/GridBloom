@@ -202,5 +202,55 @@ func _ready() -> void:
 	else:
 		print("PASS adventure target/stars")
 
+	# TEST 15: percentile label mapping
+	var p0: bool = main._percent_text(0) == "Start your bloom!"
+	var p1: bool = main._percent_text(1234) == "Better than 50%!"
+	var p2: bool = main._percent_text(9000) == "Better than 97%!"
+	if not (p0 and p1 and p2):
+		print("FAIL percentile text: ", main._percent_text(0), " | ", main._percent_text(1234), " | ", main._percent_text(9000))
+		failures += 1
+	else:
+		print("PASS percentile text")
+
+	# TEST 16: corner placement triggers the Bloom mascot message
+	main.place_msg_text = ""
+	main.place_msg_time = 0.0
+	main._maybe_place_msg([Vector2i(0, 0)], Vector2i(0, 0))
+	var corner_on: bool = main.place_msg_time > 0.0 and main.place_msg_text == "CORNER BLOOM!"
+	main.place_msg_text = ""
+	main.place_msg_time = 0.0
+	main._maybe_place_msg([Vector2i(0, 0)], Vector2i(4, 4))
+	var corner_off: bool = main.place_msg_time == 0.0
+	if not (corner_on and corner_off):
+		print("FAIL corner mascot trigger")
+		failures += 1
+	else:
+		print("PASS corner mascot trigger")
+
+	# TEST 17: in-game pause menu opens and closes
+	main.game_over = false
+	main.level_complete = false
+	main._open_settings()
+	var settings_on: bool = main.settings_panel.visible
+	main._close_settings()
+	var settings_off: bool = not main.settings_panel.visible
+	if not (settings_on and settings_off):
+		print("FAIL pause menu")
+		failures += 1
+	else:
+		print("PASS pause menu")
+
+	# TEST 18: game-over card fills percentile and trophy
+	main.score = 1234
+	main.game_over = false
+	main.level_complete = false
+	main._end_game()
+	var over_ok: bool = main.percent_label.text == "Better than 50%!" and main.trophy_display.visible
+	if not over_ok:
+		print("FAIL game-over trophy/percentile: ", main.percent_label.text)
+		failures += 1
+	else:
+		print("PASS game-over trophy/percentile")
+
 	print("TESTS_DONE failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)

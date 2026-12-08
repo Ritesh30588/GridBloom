@@ -3,7 +3,7 @@
 Original 10x10 block puzzle game built with Godot 4.x / GDScript.
 Android portrait, offline, original code, visuals, sound effects and music.
 
-**Version 1.2.0 — Bloom Candy** 🍬
+**Version 1.2.1 — Bloom Candy** 🍬
 
 ## Current Status (verified)
 
@@ -11,7 +11,7 @@ Android portrait, offline, original code, visuals, sound effects and music.
 |------|--------|
 | Godot import (headless) | ✅ No errors |
 | Home / game scene run | ✅ No errors |
-| Logic tests (15 checks) | ✅ 15/15 PASS |
+| Logic tests (19 checks) | ✅ 19/19 PASS |
 | Classic / Time / Daily modes | ✅ Implemented |
 | Adventure mode (96 levels) | ✅ Implemented |
 | Loading splash screen | ✅ Implemented |
@@ -21,6 +21,9 @@ Android portrait, offline, original code, visuals, sound effects and music.
 | Bloom Candy theme | ✅ Blue gradient, candy blocks, sparkles |
 | Animations (pop, confetti, combo, shake, sparkles) | ✅ Implemented |
 | Power-ups (Bomb, Shuffle) | ✅ Implemented |
+| In-game crown score + gear pause menu | ✅ Implemented |
+| Corner Bloom mascot popup | ✅ Implemented |
+| Game-over trophy + percentile | ✅ Implemented |
 | Android debug APK (GitHub Actions) | ✅ Built & downloaded |
 | Play Store release AAB | ⏳ Not yet (needs release keystore) |
 
@@ -53,6 +56,11 @@ saved to `user://settings.cfg`.
 - Combo ranks: Good! → Combo → Perfect! → Brilliant! → Legendary Combo!
 - Original 32s "Bloom Candy" music loop (generated locally) + 12 SFX
 - Separate **Sound** and **Music** toggles (music starts off)
+- Top bar: golden crown + score, gear button with notification dot
+- In-game **Paused** menu: Sound/Music, Resume, Replay, Home
+- Original **Corner Bloom** mascot popup when a piece lands on a corner
+- Game-over trophy with a **"Better than N%"** local score estimate
+- Chunky white/gold **Combo** stamp with dark outline
 - "No Space Left" banner and game-over heading when the board is stuck
 - Level-complete panel with stars, Next Level and Map buttons
 

@@ -100,6 +100,8 @@ var particles := []           # {pos, vel, color, life, max, size}
 var floaters := []            # {text, pos, color, life, max}
 var combo_text := ""
 var combo_time := 0.0
+var place_msg_text := ""
+var place_msg_time := 0.0
 var shake_time := 0.0
 var shake_strength := 0.0
 
@@ -119,13 +121,21 @@ var sparkles := []
 @onready var game_over_panel := $GameOverPanel
 @onready var restart_button := $GameOverPanel/Card/RestartButton
 @onready var home_button := $GameOverPanel/Card/HomeButton
-@onready var home_top_button := $HomeTopButton
+@onready var gear_button := $GearButton
 @onready var shuffle_button := $ShuffleButton
 @onready var bomb_button := $BombButton
 @onready var new_best_badge := $GameOverPanel/Card/NewBestBadge
 @onready var heading_label := $GameOverPanel/Card/Heading
+@onready var percent_label := $GameOverPanel/Card/PercentLabel
+@onready var trophy_display := $GameOverPanel/Card/TrophyDisplay
 @onready var final_score_label := $GameOverPanel/Card/FinalScore
 @onready var best_score_label := $GameOverPanel/Card/BestScoreLabel
+@onready var settings_panel := $SettingsPanel
+@onready var settings_sound_button := $SettingsPanel/Card/SoundButton
+@onready var settings_music_button := $SettingsPanel/Card/MusicButton
+@onready var settings_resume_button := $SettingsPanel/Card/ResumeButton
+@onready var settings_replay_button := $SettingsPanel/Card/ReplayButton
+@onready var settings_home_button := $SettingsPanel/Card/HomeButton
 @onready var level_panel := $LevelPanel
 @onready var level_title := $LevelPanel/Card/Title
 @onready var stars_label := $LevelPanel/Card/StarsLabel
@@ -136,7 +146,6 @@ var sparkles := []
 func _ready() -> void:
 	rng.randomize()
 	bg_tex = null
-	var sparkles := []
 	for i in range(40):
 		sparkles.append([
 			rng.randf_range(0.0, 720.0),
@@ -168,21 +177,35 @@ func _ready() -> void:
 	update_labels()
 	_style_button(restart_button, Color(1.0, 0.55, 0.65))
 	_style_button(home_button, Color(0.60, 0.95, 0.60))
-	_style_button(home_top_button, Color(0.60, 0.95, 0.60))
-	home_top_button.add_theme_font_size_override("font_size", 24)
+	_style_button(gear_button, Color(0.42, 0.62, 0.92))
+	gear_button.add_theme_color_override("font_color", Color(1, 1, 1))
+	gear_button.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	gear_button.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
+	gear_button.add_theme_font_size_override("font_size", 34)
 	_style_button(shuffle_button, Color(0.50, 0.85, 1.0))
 	style_power_button(shuffle_button)
 	_style_button(bomb_button, Color(0.95, 0.55, 1.0))
 	style_power_button(bomb_button)
 	_style_button(next_button, Color(0.50, 0.85, 1.0))
 	_style_button(level_home_button, Color(0.60, 0.95, 0.60))
+	_style_button(settings_sound_button, Color(0.55, 0.90, 1.0))
+	_style_button(settings_music_button, Color(0.95, 0.72, 1.0))
+	_style_button(settings_resume_button, Color(0.60, 0.95, 0.60))
+	_style_button(settings_replay_button, Color(1.0, 0.78, 0.45))
+	_style_button(settings_home_button, Color(0.70, 0.82, 1.0))
 	restart_button.pressed.connect(_on_restart)
 	home_button.pressed.connect(_on_home)
-	home_top_button.pressed.connect(_on_home)
+	gear_button.pressed.connect(_open_settings)
 	shuffle_button.pressed.connect(_on_shuffle_pressed)
 	bomb_button.pressed.connect(_on_bomb_pressed)
 	next_button.pressed.connect(_on_next_level)
 	level_home_button.pressed.connect(_on_home)
+	settings_resume_button.pressed.connect(_close_settings)
+	settings_replay_button.pressed.connect(_on_settings_replay)
+	settings_home_button.pressed.connect(_on_settings_home)
+	settings_sound_button.pressed.connect(_toggle_sound)
+	settings_music_button.pressed.connect(_toggle_music)
+	_refresh_settings_buttons()
 	_update_power_buttons()
 	queue_redraw()
 	set_process(true)
@@ -241,7 +264,7 @@ func _process(delta: float) -> void:
 			s[0] = -12.0
 	dirty = true
 
-	if mode == "time" and not game_over:
+	if mode == "time" and not game_over and not settings_panel.visible:
 		time_left -= delta
 		if time_left <= 0.0:
 			time_left = 0.0
@@ -287,6 +310,13 @@ func _process(delta: float) -> void:
 		if combo_time <= 0.0:
 			combo_time = 0.0
 			combo_text = ""
+		dirty = true
+
+	if place_msg_time > 0.0:
+		place_msg_time -= delta
+		if place_msg_time <= 0.0:
+			place_msg_time = 0.0
+			place_msg_text = ""
 		dirty = true
 
 	if shake_time > 0.0:
@@ -486,6 +516,8 @@ func _end_game() -> void:
 	else:
 		heading_label.text = end_reason
 	new_best_badge.visible = new_best_this_run
+	percent_label.text = _percent_text(score)
+	trophy_display.visible = true
 	final_score_label.text = str(score)
 	best_score_label.text = "Best: " + str(best_score)
 	AudioManager.play("gameover", -2.0)
@@ -535,6 +567,7 @@ func _update_power_buttons() -> void:
 	shuffle_button.disabled = shuffles_left <= 0 or game_over or level_complete
 	bomb_button.text = "Tap cell!" if bomb_mode else ("Bomb (%d)" % bombs_left)
 	bomb_button.disabled = bombs_left <= 0 or game_over or level_complete
+	gear_button.visible = not (game_over or level_complete)
 
 func _on_shuffle_pressed() -> void:
 	if game_over or shuffles_left <= 0:
@@ -609,6 +642,8 @@ func _point_to_cell(pos: Vector2) -> Vector2i:
 # ---------- Input ----------
 
 func _input(event: InputEvent) -> void:
+	if settings_panel.visible:
+		return
 	if game_over or level_complete:
 		return
 
@@ -662,6 +697,7 @@ func _try_drop(pos: Vector2) -> void:
 		current_shapes.remove_at(i)
 		shape_colors.remove_at(i)
 		_place_shape(cells, anchor, color)
+		_maybe_place_msg(cells, anchor)
 		dragging_index = -1
 		AudioManager.play("place", -3.0, 1.0 + rng.randf_range(-0.04, 0.04))
 		var gained := score - before
@@ -789,6 +825,8 @@ func _draw() -> void:
 	_draw_no_moves_hint()
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_crown_score()
+	_draw_place_msg()
 
 func _draw_board() -> void:
 	for y in range(BOARD_SIZE):
@@ -895,14 +933,77 @@ func _draw_banner() -> void:
 	if combo_time <= 0.0 or combo_text == "":
 		return
 	var font := ThemeDB.fallback_font
-	var size := 50
+	var size := 52
 	var view_w: float = get_viewport_rect().size.x
 	var w: float = font.get_string_size(combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var alpha: float = clampf(combo_time / 0.35, 0.0, 1.0)
 	var rise: float = (1.0 - clampf(combo_time / BANNER_DURATION, 0.0, 1.0)) * 14.0
 	var pos := Vector2((view_w - w) * 0.5, BOARD_ORIGIN.y + 258.0 - rise)
-	draw_string(font, pos + Vector2(3, 3), combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.55 * alpha))
-	draw_string(font, pos, combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(combo_color.r, combo_color.g, combo_color.b, alpha))
+	# chunky dark outline keeps the combo readable on any board colour
+	for ox in [-4, -2, 0, 2, 4]:
+		for oy in [-4, -2, 0, 2, 4]:
+			if ox == 0 and oy == 0:
+				continue
+			draw_string(font, pos + Vector2(ox, oy), combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.04, 0.06, 0.18, 0.85 * alpha))
+	if combo_text.begins_with("COMBO"):
+		# White fill with a warm golden 3D edge, like an arcade combo stamp.
+		draw_string(font, pos + Vector2(4, 5), combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.70, 0.16, 0.92 * alpha))
+		draw_string(font, pos, combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1, 1, 1, alpha))
+	else:
+		draw_string(font, pos + Vector2(4, 5), combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.55 * alpha))
+		draw_string(font, pos, combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(combo_color.r, combo_color.g, combo_color.b, alpha))
+
+func _draw_crown(center: Vector2, s: float, color: Color) -> void:
+	var pts := PackedVector2Array([
+		center + Vector2(-24, 9) * s,
+		center + Vector2(-24, -7) * s,
+		center + Vector2(-12, 1) * s,
+		center + Vector2(0, -15) * s,
+		center + Vector2(12, 1) * s,
+		center + Vector2(24, -7) * s,
+		center + Vector2(24, 9) * s,
+	])
+	draw_colored_polygon(pts, color)
+	_round_rect(Rect2(center + Vector2(-24, 7) * s, Vector2(48, 8) * s), color, 3.0 * s)
+	draw_circle(center + Vector2(0, 4) * s, 3.2 * s, Color(1, 1, 1, color.a * 0.38))
+
+func _draw_crown_score() -> void:
+	_draw_crown(Vector2(48, 40), 1.0, Color(1.0, 0.82, 0.25, 0.95))
+	var font := ThemeDB.fallback_font
+	var txt := str(score)
+	draw_string(font, Vector2(87, 60), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.05, 0.08, 0.22, 0.65))
+	draw_string(font, Vector2(84, 57), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1.0, 0.88, 0.38))
+
+func _draw_place_msg() -> void:
+	if place_msg_time <= 0.0 or place_msg_text == "":
+		return
+	var alpha: float = clampf(place_msg_time / 0.35, 0.0, 1.0)
+	var t: float = 1.0 - clampf(place_msg_time / 1.4, 0.0, 1.0)
+	var center := Vector2(360.0, 560.0)
+	var pop: float = 1.0 + 0.06 * sin(t * PI)
+
+	for i in range(7):
+		draw_circle(center, (78.0 - float(i) * 8.0) * pop, Color(1.0, 0.86, 0.35, 0.020 * alpha))
+
+	# Original Bloom candy mascot (mint candy + crown, not the reference art)
+	_round_rect(Rect2(center + Vector2(-48, -50) * pop, Vector2(96, 90) * pop), Color(0.42, 0.93, 0.72, alpha), 26.0 * pop)
+	_round_rect(Rect2(center + Vector2(-34, -38) * pop, Vector2(68, 24) * pop), Color(1, 1, 1, 0.20 * alpha), 12.0 * pop)
+	_draw_crown(center + Vector2(0, -62) * pop, 0.58 * pop, Color(1.0, 0.82, 0.25, alpha))
+
+	draw_circle(center + Vector2(-17, -8) * pop, 6.5 * pop, Color(0.06, 0.12, 0.20, alpha))
+	draw_circle(center + Vector2(17, -8) * pop, 6.5 * pop, Color(0.06, 0.12, 0.20, alpha))
+	draw_circle(center + Vector2(-15, -10) * pop, 2.1 * pop, Color(1, 1, 1, 0.9 * alpha))
+	draw_circle(center + Vector2(19, -10) * pop, 2.1 * pop, Color(1, 1, 1, 0.9 * alpha))
+	draw_circle(center + Vector2(-30, 8) * pop, 6.0 * pop, Color(1.0, 0.62, 0.72, 0.45 * alpha))
+	draw_circle(center + Vector2(30, 8) * pop, 6.0 * pop, Color(1.0, 0.62, 0.72, 0.45 * alpha))
+	draw_arc(center + Vector2(0, 6) * pop, 12.0 * pop, 0.2, PI - 0.2, 12, Color(0.06, 0.12, 0.20, alpha), 3.0 * pop)
+
+	var font := ThemeDB.fallback_font
+	var fs := 38
+	var w: float = font.get_string_size(place_msg_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tp := Vector2((get_viewport_rect().size.x - w) * 0.5, center.y + 96.0)
+	draw_string(font, tp + Vector2(3, 4), place_msg_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.04, 0.06, 0.18, 0.7 * alpha))
+	draw_string(font, tp, place_msg_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.88, 0.35, alpha))
 
 func _draw_bomb_hint() -> void:
 	if not bomb_mode:
@@ -972,6 +1073,7 @@ func _on_restart() -> void:
 	game_over_panel.modulate = Color(1, 1, 1, 1)
 	level_panel.visible = false
 	level_panel.modulate = Color(1, 1, 1, 1)
+	settings_panel.visible = false
 	new_best_badge.visible = false
 	score = 0
 	combo = 0
@@ -987,6 +1089,8 @@ func _on_restart() -> void:
 	floaters.clear()
 	combo_text = ""
 	combo_time = 0.0
+	place_msg_text = ""
+	place_msg_time = 0.0
 	shake_time = 0.0
 	_init_board()
 	spawn_shapes()
@@ -1007,6 +1111,78 @@ func _on_home() -> void:
 		get_tree().change_scene_to_file("res://scenes/Adventure.tscn")
 	else:
 		get_tree().change_scene_to_file("res://scenes/Home.tscn")
+
+func _open_settings() -> void:
+	if game_over or level_complete:
+		return
+	AudioManager.play("click", -4.0)
+	settings_panel.visible = true
+	_refresh_settings_buttons()
+
+func _close_settings() -> void:
+	AudioManager.play("click", -4.0)
+	settings_panel.visible = false
+
+func _refresh_settings_buttons() -> void:
+	settings_sound_button.text = "Sound: ON" if AudioManager.enabled else "Sound: OFF"
+	settings_music_button.text = "Music: ON" if (AudioManager.music_enabled and AudioManager.enabled) else "Music: OFF"
+
+func _toggle_sound() -> void:
+	var on := AudioManager.toggle_enabled()
+	_refresh_settings_buttons()
+	if on:
+		AudioManager.play("click", -4.0)
+
+func _toggle_music() -> void:
+	AudioManager.toggle_music()
+	_refresh_settings_buttons()
+	if AudioManager.enabled:
+		AudioManager.play("click", -4.0)
+
+func _on_settings_replay() -> void:
+	settings_panel.visible = false
+	_on_restart()
+
+func _on_settings_home() -> void:
+	settings_panel.visible = false
+	_on_home()
+
+func _maybe_place_msg(cells: Array, anchor: Vector2i) -> void:
+	var corners := [
+		Vector2i(0, 0),
+		Vector2i(BOARD_SIZE - 1, 0),
+		Vector2i(0, BOARD_SIZE - 1),
+		Vector2i(BOARD_SIZE - 1, BOARD_SIZE - 1),
+	]
+	for c in cells:
+		var p: Vector2i = anchor + c
+		if corners.has(p):
+			place_msg_text = "CORNER BLOOM!"
+			place_msg_time = 1.4
+			AudioManager.play("combo", -7.0)
+			return
+
+func _percent_text(s: int) -> String:
+	if s <= 0:
+		return "Start your bloom!"
+	var p := 5
+	if s >= 8000:
+		p = 97
+	elif s >= 5000:
+		p = 92
+	elif s >= 3500:
+		p = 85
+	elif s >= 2500:
+		p = 76
+	elif s >= 1500:
+		p = 64
+	elif s >= 900:
+		p = 50
+	elif s >= 500:
+		p = 34
+	elif s >= 250:
+		p = 20
+	return "Better than " + str(p) + "%!"
 
 func _load_save() -> void:
 	if not FileAccess.file_exists("user://savegame.json"):

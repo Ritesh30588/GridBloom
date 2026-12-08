@@ -3,9 +3,12 @@ extends Node
 func _ready() -> void:
 	var scene_path := "res://scenes/Home.tscn"
 	var args := OS.get_cmdline_user_args()
+	var mode := ""
 	if args.size() > 0:
 		scene_path = args[0]
-	if args.size() > 2 and args[2] == "adventure":
+	if args.size() > 2:
+		mode = args[2]
+	if mode == "adventure":
 		GameState.selected_mode = "adventure"
 		GameState.selected_level = int(args[3]) if args.size() > 3 else 1
 	var packed = load(scene_path)
@@ -16,6 +19,21 @@ func _ready() -> void:
 	var inst = packed.instantiate()
 	add_child(inst)
 	await get_tree().process_frame
+	if mode == "settings" and inst.has_method("_open_settings"):
+		inst._open_settings()
+	elif mode == "gameover" and inst.has_method("_end_game"):
+		inst.score = 1234
+		inst.game_over = false
+		inst._end_game()
+	elif mode == "corner":
+		inst.place_msg_text = "CORNER BLOOM!"
+		inst.place_msg_time = 1.4
+		inst.queue_redraw()
+	elif mode == "combo":
+		inst.combo_text = "COMBO 11"
+		inst.combo_time = 2.0
+		inst.combo_color = Color(1.0, 0.82, 0.25)
+		inst.queue_redraw()
 	await get_tree().create_timer(0.8).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
