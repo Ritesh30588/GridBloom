@@ -1,11 +1,11 @@
 # GridBloom — Implementation Status
 
-**Version:** 1.4.0 (code 6)
-**Branch:** `release/v1.4.0`
+**Version:** 1.4.1 (code 7)
+**Branch:** `release/v1.4.1`
 **Package:** `com.gridbloom.blockpuzzle` (unchanged)
-**Tests:** 30 headless checks, `TESTS_DONE failures=0`
+**Tests:** 32 headless checks, `TESTS_DONE failures=0`
 
-## Completed in v1.3.0
+## Completed in v1.4.1
 
 ### Gameplay
 
@@ -35,6 +35,8 @@
 - [x] Theme choice persisted in `user://profile.json`
 - [x] Per-theme background textures (stripes, dots, rays, stars, waves, swirls)
 - [x] Icon-only code-drawn crown and gear HUD icons
+- [x] Crisp square blocks (10% radius, dark rim, subtle bevel)
+- [x] Music fade-in at -14.5 dB under SFX
 
 ### Audio
 
@@ -63,7 +65,7 @@
 
 ### Build
 
-- [x] Version bumped to 1.4.0 / code 6
+- [x] Version bumped to 1.4.1 / code 7
 - [x] `export_presets.cfg` updated
 - [x] Tests updated for new scoring and new features
 - [ ] CI debug APK build + artifact verification (next step)

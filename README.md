@@ -3,7 +3,7 @@
 Original 10x10 + 8x8 block puzzle game built with Godot 4.x / GDScript.
 Android portrait, offline, original code, visuals, sound effects and music.
 
-**Version 1.4.0 — Seasonal Bloom** 🌸
+**Version 1.4.1 — Seasonal Bloom** 🌸
 
 ## Current Status (verified)
 
@@ -11,7 +11,7 @@ Android portrait, offline, original code, visuals, sound effects and music.
 |------|--------|
 | Godot import (headless) | ✅ No errors |
 | Home / game scene run | ✅ No errors |
-| Logic tests (30 checks) | ✅ 30/30 PASS |
+| Logic tests (32 checks) | ✅ 32/32 PASS |
 | Classic 10x10 / 8x8 / Time / Daily modes | ✅ Implemented |
 | Adventure mode (96 levels) | ✅ Implemented |
 | Loading splash screen | ✅ Implemented |
@@ -54,6 +54,8 @@ saved to `user://settings.cfg`.
 
 ## Seasonal Bloom Edition (v1.4)
 
+- **Crisp square blocks** with a dark rim and soft bevel (reference-style)
+- Background **music fades in** at a quiet level under the sound effects
 - **Full Block Blast-style shape set**: single, domino, lines of 3/4/5,
   2x2, 2x3, 3x3, small corner, L, J, T, S, Z, plus and big corner
 - **Omni-directional pieces**: every shape is generated in all four rotations,
@@ -118,7 +120,7 @@ Expected output: `TESTS_DONE failures=0`.
 - `tools/make_music_v12.py` — regenerates the Bloom Candy music loop
 - `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons
 - `tools/make_icon.ps1` — regenerates the original logo/icons
-- `tests/` — headless logic + audio tests (30 checks)
+- `tests/` — headless logic + audio tests (32 checks)
 - `AI_AUDIT.md` — feature-gap audit with severity and evidence
 - `IMPLEMENTATION_STATUS.md` — what shipped, what is blocked
 - `CHANGELOG.md` — version history

@@ -12,8 +12,9 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 | v1.2.0 | 3 | Bloom Candy (first build) | Tag `v1.2.0` (superseded) |
 | v1.2.1 | 4 | Bloom Candy polish (HUD, pause, trophy, corner) | Tag `v1.2.1` |
 | v1.3.0 | 5 | Seasonal Bloom: board clear, 6 themes, combo x2–x8, stats, 8x8 | Tag `v1.3.0` |
-| v1.4.0 | 6 | Shapes + icons: full piece set, rotations, themed textures | Current (branch `release/v1.4.0`) |
-| v1.5.0 | 7 | Next feature | Aage |
+| v1.4.0 | 6 | Shapes + icons: full piece set, rotations, themed textures | Tag `v1.4.0` |
+| v1.4.1 | 7 | Visual/audio match: square blocks, music fade-in | Current (branch `release/v1.4.1`) |
+| v1.5.0 | 8 | Next feature | Aage |
 
 **Rules:**
 
@@ -33,7 +34,8 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 - `season/christmas-v1.1` — Christmas ka frozen snapshot. Emergency fix yahan.
 - `release/v1.2.0` — Bloom Candy + Adventure ka kaam.
 - `release/v1.3.0` — Seasonal Bloom gameplay upgrade.
-- `release/v1.4.0` — Shapes, icons aur themed backgrounds (current).
+- `release/v1.4.0` — Shapes, icons aur themed backgrounds.
+- `release/v1.4.1` — Square blocks + audio mix (current).
 - Tags — har released build ka permanent point.
 
 ### Current tags (already pushed)
@@ -46,6 +48,7 @@ git tag --list
 # v1.2.1
 # v1.3.0
 # v1.4.0
+# v1.4.1
 ```
 
 ### Christmas me fix karna ho

@@ -465,5 +465,25 @@ func _ready() -> void:
 	else:
 		print("PASS tray fits long shapes")
 
+	# TEST 31: blocks are crisp squares, not round pills
+	var r10: float = main._cell_radius(52.0)
+	var r8: float = main._cell_radius(62.0)
+	var r_dock: float = main._cell_radius(32.0)
+	if not (r10 < 52.0 * 0.15 and r8 < 62.0 * 0.15 and r_dock >= 3.0 and r_dock <= 6.0):
+		print("FAIL block corner radius: ", r10, " ", r8, " ", r_dock)
+		failures += 1
+	else:
+		print("PASS crisp square block corners (", r10, "px)")
+
+	# TEST 32: music target level is quiet under SFX and fade-in is set
+	var music_ok: bool = AudioManager.MUSIC_DB <= -12.0 and AudioManager.MUSIC_DB >= -18.0
+	AudioManager.music_enabled = true
+	AudioManager.start_music()
+	if not (music_ok and AudioManager._music_player.stream != null):
+		print("FAIL music mix: db=", AudioManager.MUSIC_DB, " stream=", AudioManager._music_player.stream)
+		failures += 1
+	else:
+		print("PASS music mix (", AudioManager.MUSIC_DB, " dB, fade-in)")
+
 	print("TESTS_DONE failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)

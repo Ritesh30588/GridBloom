@@ -30,6 +30,7 @@ const PATHS := {
 }
 
 const MUSIC_PATH := "res://assets/audio/bloom_candy.wav"
+const MUSIC_DB := -14.5
 
 var enabled := true
 var music_enabled := false  # v1.2: music off by default
@@ -39,6 +40,7 @@ var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _cfg := ConfigFile.new()
 var _music_player: AudioStreamPlayer
+var _music_tween: Tween = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -49,7 +51,7 @@ func _ready() -> void:
 		_players.append(p)
 	_music_player = AudioStreamPlayer.new()
 	_music_player.bus = "Master"
-	_music_player.volume_db = -12.5
+	_music_player.volume_db = MUSIC_DB
 	add_child(_music_player)
 	if _cfg.load("user://settings.cfg") == OK:
 		enabled = bool(_cfg.get_value("audio", "enabled", true))
@@ -88,9 +90,18 @@ func start_music() -> void:
 		wav.loop_begin = 0
 		wav.loop_end = int(round(wav.get_length() * float(wav.mix_rate)))
 	_music_player.stream = stream
+	_music_player.volume_db = -42.0
 	_music_player.play()
+	# Gentle fade-in so the loop never pops in when a game starts.
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	_music_tween = create_tween()
+	_music_tween.tween_property(_music_player, "volume_db", MUSIC_DB, 1.8)
 
 func stop_music() -> void:
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	_music_tween = null
 	if _music_player != null:
 		_music_player.stop()
 

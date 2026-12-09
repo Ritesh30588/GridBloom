@@ -192,8 +192,8 @@ func _ready() -> void:
 			rng.randf_range(0.16, 0.62),
 		])
 	gloss_box = StyleBoxFlat.new()
-	gloss_box.bg_color = Color(1, 1, 1, 0.20)
-	gloss_box.set_corner_radius_all(7)
+	gloss_box.bg_color = Color(1, 1, 1, 0.13)
+	gloss_box.set_corner_radius_all(4)
 	_load_save()
 
 	if typeof(GameState) != TYPE_NIL:
@@ -1019,9 +1019,20 @@ func _round_rect(r: Rect2, color: Color, radius: float) -> void:
 	draw_circle(r.position + Vector2(rad, r.size.y - rad), rad, color)
 	draw_circle(r.position + Vector2(r.size.x - rad, r.size.y - rad), rad, color)
 
+func _cell_radius(px: float) -> float:
+	return clampf(px * 0.10, 3.0, 6.0)
+
 func _draw_cell(rect: Rect2, color: Color) -> void:
-	_round_rect(rect, color, 10.0)
-	var hi := Rect2(rect.position + Vector2(7, 6), Vector2(rect.size.x - 14.0, rect.size.y * 0.30))
+	# Crisp Block Blast-style square: small corner radius, dark rim and a
+	# soft inner bevel instead of a pill-shaped gloss band.
+	var rad := _cell_radius(rect.size.x)
+	_round_rect(rect, color.darkened(0.18), rad)
+	var inner := Rect2(rect.position + Vector2(1.2, 1.0), Vector2(rect.size.x - 2.4, rect.size.y - 2.6))
+	_round_rect(inner, color, maxf(rad - 1.0, 2.0))
+	var hi := Rect2(
+		rect.position + Vector2(rect.size.x * 0.13, rect.size.y * 0.09),
+		Vector2(rect.size.x * 0.74, rect.size.y * 0.26)
+	)
 	draw_style_box(gloss_box, hi)
 
 func _draw() -> void:
@@ -1105,7 +1116,7 @@ func _draw_board() -> void:
 				else:
 					_draw_cell(rect, board[y][x])
 			else:
-				_round_rect(rect, _theme_col("empty"), 10.0)
+				_round_rect(rect, _theme_col("empty"), _cell_radius(block_px))
 
 func _ease_out_back(p: float) -> float:
 	var c1 := 1.70158
@@ -1133,7 +1144,7 @@ func _draw_ghost(org: Vector2) -> void:
 		var y: int = anchor.y + c.y
 		if x >= 0 and x < board_size and y >= 0 and y < board_size:
 			var p := board_origin + Vector2(float(x) * pitch, float(y) * pitch)
-			_round_rect(Rect2(p, Vector2(block_px, block_px)), col, 10.0)
+			_round_rect(Rect2(p, Vector2(block_px, block_px)), col, _cell_radius(block_px))
 
 func _draw_dock() -> void:
 	for i in range(current_shapes.size()):

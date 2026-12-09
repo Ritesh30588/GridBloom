@@ -2,6 +2,28 @@
 
 All notable changes to GridBloom. One app / one package forever.
 
+## [1.4.1] — 2026-12-09
+
+Block visual + audio match with the reference gameplay.
+
+### Changed
+
+- **Squarer blocks**: corner radius is now 10% of the cell (max 6 px)
+  instead of a fixed 10 px pill radius. Each block has a dark outer rim and a
+  soft inner bevel, so pieces read as squares like the reference game.
+- Board empty cells and drag ghost use the same tighter radius.
+- Gloss highlight softened (13% alpha, 26% height) so it no longer makes the
+  pieces look rounded.
+- Candy Sky background bands are wider and subtler (Block Blast-style sky).
+- Background music now fades in over 1.8 s and sits at -14.5 dB under SFX.
+
+### Verified
+
+- 32 headless checks pass (`TESTS_DONE failures=0`).
+- Reference frames reviewed from the two supplied gameplay videos:
+  square bevelled blocks, dark board grid, crown + best top-left,
+  gear icon top-right, calm looped music with short soft SFX.
+
 ## [1.4.0] — 2026-12-09
 
 Shapes, icons and themed backgrounds.

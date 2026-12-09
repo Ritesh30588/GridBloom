@@ -95,12 +95,12 @@ static func draw_pattern(canvas: CanvasItem, size: Vector2, index: int, strength
 	var col := Color(sparkle.r, sparkle.g, sparkle.b, 0.06 * a)
 	match posmod(index, THEMES.size()):
 		0:
-			# Candy Sky: soft diagonal candy stripes.
-			col = Color(sparkle.r, sparkle.g, sparkle.b, 0.05 * a)
+			# Candy Sky: soft wide diagonal bands (Block Blast-style sky).
+			col = Color(sparkle.r, sparkle.g, sparkle.b, 0.035 * a)
 			var x := -size.y
 			while x < size.x:
-				canvas.draw_line(Vector2(x, 0), Vector2(x + size.y, size.y), col, 30.0)
-				x += 84.0
+				canvas.draw_line(Vector2(x, 0), Vector2(x + size.y, size.y), col, 26.0)
+				x += 104.0
 		1:
 			# Mint Meadow: dotted polka grid.
 			col = Color(sparkle.r, sparkle.g, sparkle.b, 0.09 * a)

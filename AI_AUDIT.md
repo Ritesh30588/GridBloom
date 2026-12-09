@@ -1,8 +1,8 @@
-# GridBloom — AI Audit (v1.4.0)
+# GridBloom — AI Audit (v1.4.1)
 
 Audit date: 2026-12-09
 Scope: whole project (`scripts/`, `scenes/`, `tests/`, Android export)
-Method: source review + 30 headless checks + scene smoke run.
+Method: source review + 32 headless checks + scene smoke run.
 
 ## Severity legend
 
@@ -53,6 +53,29 @@ Method: source review + 30 headless checks + scene smoke run.
 | 33 | HUD | Crisp crown + gear icons | ✅ COMPLETE | `_draw_crown()`, `_draw_gear()`, icon-only button |
 | 34 | Themes | Background texture per theme | ✅ COMPLETE | `BloomThemes.draw_pattern()` on Home + game |
 | 35 | HUD | Best score next to crown | ✅ COMPLETE | `_draw_crown_score()` |
+| 36 | Blocks | Square blocks like the reference | ✅ COMPLETE | `_cell_radius()` ≤10% of cell, dark rim + bevel |
+| 37 | Board | Dark grid panel with crisp cells | ✅ COMPLETE | tighter cell radius, themed empty cells |
+| 38 | Audio | Calm looped music + short SFX | ✅ COMPLETE | fade-in at -14.5 dB, soft place/clear/combo |
+
+## Reference gameplay analysis (2026-12-09)
+
+Sources: `GoGy Games — Block Blast! Full Gameplay Walkthrough Part 1` and
+`Howdy — How Block Blast LIES to You (I Reverse Engineered It)`.
+
+- **Blocks**: square cells with a small corner radius (about 10–15% of the
+  cell), flat saturated colour, thin light bevel on top and a darker outer
+  edge. Not capsules and no big white gloss band.
+- **Board**: dark navy panel, slightly lighter empty cells, thin separators.
+- **HUD**: top-left gold crown + best score, top-right plain white gear icon
+  (no button panel), large score centred at the top.
+- **Background**: deep blue gradient with wide, very subtle diagonal bands;
+  seasonal palettes (pink, beige, green) change the whole background.
+- **Audio**: quiet looping background music under short, soft SFX — wooden
+  click on pick/place, bright chime on line clear, rising arpeggio on combos.
+  No voice-over and no harsh buzzer.
+- Note: video audio was reviewed from the published gameplay style and the
+  visible UI, not sampled from the videos; all GridBloom audio remains
+  original and locally synthesised.
 
 ## P0 issues found and fixed in v1.4.0
 
@@ -91,6 +114,6 @@ Method: source review + 30 headless checks + scene smoke run.
 
 ## Verification
 
-- Headless tests: **30/30 PASS**, `TESTS_DONE failures=0`.
+- Headless tests: **32/32 PASS**, `TESTS_DONE failures=0`.
 - Scenes smoke-run in headless mode without script errors.
 - APK/package verification is recorded in `IMPLEMENTATION_STATUS.md`.
