@@ -30,20 +30,29 @@ const DOCK_COLOR := Color(0.12, 0.22, 0.46)
 const GOLD_TRIM := Color(0.55, 0.78, 1.0, 0.40)
 const SNOW_COLOR := Color(0.90, 0.95, 1.0)
 
-const SHAPES := [
-	[Vector2i(0,0)],
-	[Vector2i(0,0), Vector2i(1,0)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0)],
-	[Vector2i(0,0), Vector2i(0,1), Vector2i(0,2)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(0,1)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(1,1)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(1,1)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(0,1), Vector2i(1,1)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(3,0)],
-	[Vector2i(0,0), Vector2i(0,1), Vector2i(0,2), Vector2i(0,3)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(0,1), Vector2i(2,1)],
-	[Vector2i(0,0), Vector2i(1,0), Vector2i(0,1), Vector2i(0,2)],
+# Base shapes only. Every rotation is generated at startup so each piece is
+# omni-directional (a line can come horizontal or vertical, a rectangle can be
+# flat or upright, corners point any way, etc.).
+const SHAPE_BASES := [
+	[Vector2i(0,0)],                                                              # single
+	[Vector2i(0,0), Vector2i(1,0)],                                               # domino
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0)],                                # line of 3
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(3,0)],                 # line of 4
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(3,0), Vector2i(4,0)],  # line of 5
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(0,1), Vector2i(1,1)],                 # 2x2 square
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(0,1), Vector2i(1,1), Vector2i(2,1)],  # 2x3 rectangle
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(0,1), Vector2i(1,1), Vector2i(2,1), Vector2i(0,2), Vector2i(1,2), Vector2i(2,2)],  # 3x3 square
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(0,1)],                                # small corner (3)
+	[Vector2i(0,0), Vector2i(0,1), Vector2i(0,2), Vector2i(1,2)],                 # L (4)
+	[Vector2i(1,0), Vector2i(1,1), Vector2i(1,2), Vector2i(0,2)],                 # J (4)
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(2,0), Vector2i(1,1)],                 # T (4)
+	[Vector2i(1,0), Vector2i(2,0), Vector2i(0,1), Vector2i(1,1)],                 # S (4)
+	[Vector2i(0,0), Vector2i(1,0), Vector2i(1,1), Vector2i(2,1)],                 # Z (4)
+	[Vector2i(1,0), Vector2i(0,1), Vector2i(1,1), Vector2i(2,1), Vector2i(1,2)],  # plus (5)
+	[Vector2i(0,0), Vector2i(0,1), Vector2i(0,2), Vector2i(1,2), Vector2i(2,2)],  # big corner (5)
 ]
+
+var SHAPES: Array = []
 
 const PALETTE := [
 	Color(1.0, 0.55, 0.65),
@@ -214,11 +223,7 @@ func _ready() -> void:
 	update_labels()
 	_style_button(restart_button, Color(1.0, 0.55, 0.65))
 	_style_button(home_button, Color(0.60, 0.95, 0.60))
-	_style_button(gear_button, Color(0.42, 0.62, 0.92))
-	gear_button.add_theme_color_override("font_color", Color(1, 1, 1))
-	gear_button.add_theme_color_override("font_hover_color", Color(1, 1, 1))
-	gear_button.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
-	gear_button.add_theme_font_size_override("font_size", 34)
+	_style_icon_button(gear_button)
 	_style_button(shuffle_button, Color(0.50, 0.85, 1.0))
 	style_power_button(shuffle_button)
 	_style_button(bomb_button, Color(0.95, 0.55, 1.0))
@@ -251,6 +256,14 @@ func _ready() -> void:
 
 func style_power_button(btn: Button) -> void:
 	btn.add_theme_font_size_override("font_size", 26)
+
+# Icon-only button: no rounded panel, the icon itself is drawn in _draw().
+func _style_icon_button(btn: Button) -> void:
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		btn.add_theme_stylebox_override(state, empty)
+	btn.text = ""
+	btn.focus_mode = Control.FOCUS_NONE
 
 func _style_button(btn: Button, color: Color) -> void:
 	var sb := StyleBoxFlat.new()
@@ -462,20 +475,68 @@ func _shape_bounds(cells: Array) -> Vector2i:
 			h = c.y + 1
 	return Vector2i(w, h)
 
-func _shape_pixel_size(cells: Array) -> Vector2:
+func _shape_pixel_size(cells: Array, scale: float = 1.0) -> Vector2:
 	var b := _shape_bounds(cells)
-	return Vector2(float(b.x - 1) * pitch + block_px, float(b.y - 1) * pitch + block_px)
+	return Vector2(float(b.x - 1) * pitch * scale + block_px * scale, float(b.y - 1) * pitch * scale + block_px * scale)
+
+# Largest long shapes (5-line, 3x3) do not fit a tray slot at board scale, so
+# the tray draws them slightly smaller while dragging still uses full size.
+func _dock_scale(cells: Array) -> float:
+	var sz := _shape_pixel_size(cells)
+	var k := 1.0
+	if sz.x > 184.0:
+		k = minf(k, 184.0 / sz.x)
+	if sz.y > 214.0:
+		k = minf(k, 214.0 / sz.y)
+	return k
 
 func _slot_rect(i: int) -> Rect2:
 	return Rect2(Vector2(30.0 + float(i) * 220.0, 840.0), Vector2(200.0, 240.0))
 
 func _shape_dock_origin(i: int) -> Vector2:
 	var cells: Array = current_shapes[i]
-	var sz := _shape_pixel_size(cells)
+	var sz := _shape_pixel_size(cells, _dock_scale(cells))
 	var r := _slot_rect(i)
 	return r.position + (r.size - sz) * 0.5
 
+func _normalize_shape(cells: Array) -> Array:
+	var min_x := 99
+	var min_y := 99
+	for c in cells:
+		min_x = mini(min_x, c.x)
+		min_y = mini(min_y, c.y)
+	var out := []
+	for c in cells:
+		out.append(Vector2i(c.x - min_x, c.y - min_y))
+	out.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
+	return out
+
+func _rotate_shape(cells: Array) -> Array:
+	var out := []
+	for c in cells:
+		out.append(Vector2i(-c.y, c.x))
+	return _normalize_shape(out)
+
+# Builds every unique rotation of every base shape. This is what makes the
+# tray omni-directional: horizontal and vertical lines, flat and upright
+# rectangles, and corners facing all four ways are all in the pool.
+func _build_shape_variants() -> void:
+	SHAPES = []
+	var seen := {}
+	for base in SHAPE_BASES:
+		var cur: Array = _normalize_shape(base)
+		for r in range(4):
+			var key := ""
+			for c in cur:
+				key += "%d,%d;" % [c.x, c.y]
+			if not seen.has(key):
+				seen[key] = true
+				SHAPES.append(cur)
+			cur = _rotate_shape(cur)
+
 func spawn_shapes() -> void:
+	if SHAPES.is_empty():
+		_build_shape_variants()
 	current_shapes = []
 	shape_colors = []
 	var used := []
@@ -864,7 +925,8 @@ func _try_pick(pos: Vector2) -> void:
 		if r.has_point(pos):
 			dragging_index = i
 			dragging_pos = pos
-			grab_offset = pos - _shape_dock_origin(i)
+			var k := _dock_scale(current_shapes[i])
+			grab_offset = (pos - _shape_dock_origin(i)) / k
 			AudioManager.play("pick", -5.0, 1.0 + rng.randf_range(-0.03, 0.03))
 			queue_redraw()
 			return
@@ -976,6 +1038,10 @@ func _draw() -> void:
 			var col := top.lerp(bottom, f)
 			draw_rect(Rect2(0.0, f * sz.y, sz.x, sz.y / float(bands) + 1.0), col, true)
 
+	# Themed texture layer (cross-fades with the colour palette)
+	BloomThemes.draw_pattern(self, sz, theme_prev, 1.0 - theme_mix)
+	BloomThemes.draw_pattern(self, sz, theme_index, theme_mix)
+
 	var sparkle_col := _theme_col("sparkle")
 	for s in sparkles:
 		var a: float = 0.30 + 0.70 * abs(sin(Time.get_ticks_msec() / 400.0 + s[4]))
@@ -1017,6 +1083,9 @@ func _draw() -> void:
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_crown_score()
+	if gear_button.visible:
+		var bg_here := _theme_col("bg_top").lerp(_theme_col("bg_bottom"), 0.05)
+		_draw_gear(Vector2(656, 60), 23.0, Color(0.96, 0.98, 1.0, 0.97), bg_here)
 	_draw_place_msg()
 	_draw_toast()
 
@@ -1073,13 +1142,16 @@ func _draw_dock() -> void:
 		var r := _slot_rect(i)
 		_round_rect(Rect2(r.position + Vector2(0, 5), r.size), Color(0, 0, 0, 0.22), 20.0)
 		_round_rect(r, _theme_col("dock"), 20.0)
-		_draw_shape_at(current_shapes[i], _shape_dock_origin(i), shape_colors[i], 1.0)
+		var k := _dock_scale(current_shapes[i])
+		_draw_shape_at(current_shapes[i], _shape_dock_origin(i), shape_colors[i], 1.0, k)
 
-func _draw_shape_at(cells: Array, org: Vector2, color: Color, alpha: float) -> void:
+func _draw_shape_at(cells: Array, org: Vector2, color: Color, alpha: float, scale: float = 1.0) -> void:
 	var c2 := Color(color.r, color.g, color.b, alpha)
+	var step := pitch * scale
+	var cell := block_px * scale
 	for c in cells:
-		var p := org + Vector2(float(c.x) * pitch, float(c.y) * pitch)
-		_draw_cell(Rect2(p, Vector2(block_px, block_px)), c2)
+		var p := org + Vector2(float(c.x) * step, float(c.y) * step)
+		_draw_cell(Rect2(p, Vector2(cell, cell)), c2)
 
 func _draw_particles() -> void:
 	for p in particles:
@@ -1186,26 +1258,82 @@ func _draw_toast() -> void:
 	draw_string(font, pos + Vector2(2, 2), toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.03, 0.04, 0.10, 0.75 * alpha))
 	draw_string(font, pos, toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(toast_color.r, toast_color.g, toast_color.b, alpha))
 
+func _shift_points(pts: PackedVector2Array, off: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(p + off)
+	return out
+
 func _draw_crown(center: Vector2, s: float, color: Color) -> void:
+	var dark := Color(0.36, 0.20, 0.02, color.a * 0.50)
+	var outline := Color(0.55, 0.36, 0.05, color.a * 0.90)
+	# Crisp five-point crown silhouette with rounded valleys.
 	var pts := PackedVector2Array([
-		center + Vector2(-24, 9) * s,
-		center + Vector2(-24, -7) * s,
-		center + Vector2(-12, 1) * s,
-		center + Vector2(0, -15) * s,
-		center + Vector2(12, 1) * s,
-		center + Vector2(24, -7) * s,
-		center + Vector2(24, 9) * s,
+		center + Vector2(-30, 13) * s,
+		center + Vector2(-31, -11) * s,
+		center + Vector2(-15, -2) * s,
+		center + Vector2(-15, -23) * s,
+		center + Vector2(0, -7) * s,
+		center + Vector2(15, -23) * s,
+		center + Vector2(15, -2) * s,
+		center + Vector2(31, -11) * s,
+		center + Vector2(30, 13) * s,
 	])
+	draw_colored_polygon(_shift_points(pts, Vector2(0, 3) * s), dark)
 	draw_colored_polygon(pts, color)
-	_round_rect(Rect2(center + Vector2(-24, 7) * s, Vector2(48, 8) * s), color, 3.0 * s)
-	draw_circle(center + Vector2(0, 4) * s, 3.2 * s, Color(1, 1, 1, color.a * 0.38))
+	# Inner gradient sheen on the left half of the crown.
+	var sheen := PackedVector2Array([
+		center + Vector2(-26, 9) * s,
+		center + Vector2(-27, -7) * s,
+		center + Vector2(-15, 0) * s,
+		center + Vector2(-15, -18) * s,
+		center + Vector2(-3, -5) * s,
+		center + Vector2(-2, 9) * s,
+	])
+	draw_colored_polygon(sheen, Color(1, 1, 1, color.a * 0.22))
+	# Band.
+	_round_rect(Rect2(center + Vector2(-30, 8) * s, Vector2(60, 13) * s), color.darkened(0.16), 4.0 * s)
+	_round_rect(Rect2(center + Vector2(-30, 8) * s, Vector2(60, 6) * s), color.lightened(0.18), 3.0 * s)
+	# Jewels on the tips.
+	var tips := [Vector2(-31, -11), Vector2(-15, -23), Vector2(0, -7), Vector2(15, -23), Vector2(31, -11)]
+	for t in tips:
+		draw_circle(center + t * s, 3.4 * s, Color(1, 1, 1, color.a * 0.92))
+		draw_circle(center + t * s, 1.9 * s, Color(color.r, color.g, color.b, color.a))
+	# Sharp outline.
+	var outline_pts := pts.duplicate()
+	outline_pts.append(pts[0])
+	draw_polyline(outline_pts, outline, 2.0 * s, true)
+
+func _draw_gear(center: Vector2, radius: float, color: Color, hole: Color) -> void:
+	var body := _gear_points(center, radius, 8)
+	var shadow := _gear_points(center + Vector2(0, 2), radius, 8)
+	draw_colored_polygon(shadow, Color(0, 0, 0, 0.30))
+	draw_colored_polygon(body, color)
+	draw_circle(center, radius * 0.31, hole)
+	draw_arc(center, radius * 0.47, 0.0, TAU, 40, Color(color.r, color.g, color.b, 0.70), 1.6, true)
+
+func _gear_points(center: Vector2, radius: float, teeth: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var step := TAU / float(teeth)
+	var outer := radius
+	var inner := radius * 0.74
+	for i in range(teeth):
+		var a := step * float(i)
+		var half := step * 0.21
+		var gap := step * 0.05
+		pts.append(center + Vector2.from_angle(a - half) * outer)
+		pts.append(center + Vector2.from_angle(a + half) * outer)
+		pts.append(center + Vector2.from_angle(a + half + gap) * inner)
+		pts.append(center + Vector2.from_angle(a + step - half - gap) * inner)
+	return pts
 
 func _draw_crown_score() -> void:
-	_draw_crown(Vector2(48, 40), 1.0, Color(1.0, 0.82, 0.25, 0.95))
+	_draw_crown(Vector2(46, 38), 0.92, Color(1.0, 0.82, 0.25, 0.97))
 	var font := ThemeDB.fallback_font
-	var txt := str(score)
-	draw_string(font, Vector2(87, 60), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.05, 0.08, 0.22, 0.65))
-	draw_string(font, Vector2(84, 57), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1.0, 0.88, 0.38))
+	var txt := str(best_score)
+	draw_string(font, Vector2(88, 54), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.03, 0.05, 0.16, 0.75))
+	draw_string(font, Vector2(86, 52), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1.0, 0.90, 0.45))
+	draw_string(font, Vector2(86, 72), "BEST", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.95, 0.80, 0.55))
 
 func _draw_place_msg() -> void:
 	if place_msg_time <= 0.0 or place_msg_text == "":
@@ -1276,7 +1404,8 @@ func _draw_trophy() -> void:
 
 func update_labels() -> void:
 	score_label.text = str(score)
-	best_label.visible = mode != "adventure"
+	# Best score lives next to the crown icon; hide the old centred copy.
+	best_label.visible = false
 	best_label.text = "Best: " + str(best_score)
 	if mode == "adventure":
 		lines_label.text = "★ " + str(_total_stars())

@@ -83,6 +83,82 @@ const THEMES := [
 static func count() -> int:
 	return THEMES.size()
 
+# Themed background texture drawn behind the UI. Called by Home and the game
+# board so every theme has its own pattern, not just its own colour gradient.
+static func draw_pattern(canvas: CanvasItem, size: Vector2, index: int, strength: float = 1.0) -> void:
+	if strength <= 0.001:
+		return
+	var th := theme(index)
+	var sparkle: Color = th["sparkle"]
+	var accent: Color = th["accent"]
+	var a := clampf(strength, 0.0, 1.0)
+	var col := Color(sparkle.r, sparkle.g, sparkle.b, 0.06 * a)
+	match posmod(index, THEMES.size()):
+		0:
+			# Candy Sky: soft diagonal candy stripes.
+			col = Color(sparkle.r, sparkle.g, sparkle.b, 0.05 * a)
+			var x := -size.y
+			while x < size.x:
+				canvas.draw_line(Vector2(x, 0), Vector2(x + size.y, size.y), col, 30.0)
+				x += 84.0
+		1:
+			# Mint Meadow: dotted polka grid.
+			col = Color(sparkle.r, sparkle.g, sparkle.b, 0.09 * a)
+			var row := 0
+			var yy := 24.0
+			while yy < size.y:
+				var xx := 24.0 if row % 2 == 0 else 60.0
+				while xx < size.x:
+					canvas.draw_circle(Vector2(xx, yy), 3.0, col)
+					xx += 72.0
+				yy += 64.0
+				row += 1
+		2:
+			# Sunset Sherbet: warm rays fanning from the top.
+			col = Color(accent.r, accent.g, accent.b, 0.05 * a)
+			var origin := Vector2(size.x * 0.5, -60.0)
+			for i in range(9):
+				var a0 := PI * (0.14 + 0.09 * float(i))
+				var a1 := a0 + 0.05
+				canvas.draw_colored_polygon(PackedVector2Array([
+					origin,
+					origin + Vector2.from_angle(a0) * 1800.0,
+					origin + Vector2.from_angle(a1) * 1800.0,
+				]), col)
+		3:
+			# Lavender Haze: scattered four-point stars.
+			col = Color(sparkle.r, sparkle.g, sparkle.b, 0.10 * a)
+			var sy := 40.0
+			while sy < size.y:
+				var sx := 40.0
+				while sx < size.x:
+					var jx := float((int(sx) * 13 + int(sy) * 7) % 36) - 18.0
+					var jy := float((int(sx) * 7 + int(sy) * 11) % 26) - 13.0
+					var p := Vector2(sx + jx, sy + jy)
+					var r := 5.0
+					canvas.draw_line(p - Vector2(r, 0), p + Vector2(r, 0), col, 1.5)
+					canvas.draw_line(p - Vector2(0, r), p + Vector2(0, r), col, 1.5)
+					sx += 120.0
+				sy += 120.0
+		4:
+			# Ocean Gem: layered wave lines.
+			col = Color(sparkle.r, sparkle.g, sparkle.b, 0.08 * a)
+			for w in range(4):
+				var base_y := size.y * (0.22 + 0.19 * float(w))
+				var pts := PackedVector2Array()
+				var wx := 0.0
+				while wx <= size.x:
+					pts.append(Vector2(wx, base_y + sin(wx * 0.016 + float(w) * 1.7) * 18.0))
+					wx += 30.0
+				canvas.draw_polyline(pts, col, 2.0, true)
+		5:
+			# Golden Cocoa: concentric swirl rings.
+			col = Color(accent.r, accent.g, accent.b, 0.06 * a)
+			var centers := [Vector2(-30, size.y - 120), Vector2(size.x + 30, size.y - 260)]
+			for c in centers:
+				for k in range(5):
+					canvas.draw_arc(c, 90.0 + float(k) * 46.0, -1.4, 1.4, 40, col, 2.0, true)
+
 static func theme(index: int) -> Dictionary:
 	return THEMES[posmod(index, THEMES.size())]
 

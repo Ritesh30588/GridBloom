@@ -1,9 +1,9 @@
 # GridBloom — Implementation Status
 
-**Version:** 1.3.0 (code 5)
-**Branch:** `release/v1.3.0`
+**Version:** 1.4.0 (code 6)
+**Branch:** `release/v1.4.0`
 **Package:** `com.gridbloom.blockpuzzle` (unchanged)
-**Tests:** 28 headless checks, `TESTS_DONE failures=0`
+**Tests:** 30 headless checks, `TESTS_DONE failures=0`
 
 ## Completed in v1.3.0
 
@@ -11,6 +11,9 @@
 
 - [x] 10x10 classic mode preserved
 - [x] 8x8 classic mode added (`Classic 8x8` on Home)
+- [x] Full Block Blast-style shape set (16 base shapes)
+- [x] Omni-directional spawn: all rotations generated (38 variants)
+- [x] Long pieces scale to fit the tray slot; drag stays board size
 - [x] 3-piece tray, drag/drop, ghost preview, invalid-drop feedback
 - [x] Row + column clearing with flash, particles and shake
 - [x] Board-clear event: 300 bonus, input lock, burst/flash, `BOARD CLEAR!`
@@ -30,6 +33,8 @@
 - [x] Auto theme switch after a board clear
 - [x] Manual theme picker in pause menu and Home settings
 - [x] Theme choice persisted in `user://profile.json`
+- [x] Per-theme background textures (stripes, dots, rays, stars, waves, swirls)
+- [x] Icon-only code-drawn crown and gear HUD icons
 
 ### Audio
 
@@ -58,7 +63,7 @@
 
 ### Build
 
-- [x] Version bumped to 1.3.0 / code 5
+- [x] Version bumped to 1.4.0 / code 6
 - [x] `export_presets.cfg` updated
 - [x] Tests updated for new scoring and new features
 - [ ] CI debug APK build + artifact verification (next step)

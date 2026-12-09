@@ -221,11 +221,15 @@ func _draw() -> void:
 		var f := float(i) / 48.0
 		draw_rect(Rect2(0.0, f * sz.y, sz.x, sz.y / 48.0 + 1.0), bg_top.lerp(bg_bottom, f), true)
 
+	# Per-theme texture layer behind the menu.
+	BloomThemes.draw_pattern(self, sz, ti, 1.0)
+
 	# Soft light rays from the top centre
+	var ray: Color = th["trim"]
 	for i in range(30):
 		var ang := PI * 0.15 + float(i) * PI * 0.7 / 30.0
 		var dir := Vector2(cos(ang), sin(ang))
-		draw_line(Vector2(360, 300), Vector2(360, 300) + dir * 1200.0, Color(0.60, 0.78, 1.0, 0.05), 26.0)
+		draw_line(Vector2(360, 300), Vector2(360, 300) + dir * 1200.0, Color(ray.r, ray.g, ray.b, 0.05), 26.0)
 
 	for b in blocks:
 		_draw_block(b)

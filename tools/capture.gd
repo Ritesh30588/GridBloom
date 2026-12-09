@@ -53,6 +53,14 @@ func _ready() -> void:
 		inst.queue_redraw()
 	elif mode == "stats" and inst.has_method("_open_stats"):
 		inst._open_stats()
+	elif mode == "long":
+		inst.current_shapes = [
+			[Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0)],
+			[Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3), Vector2i(0, 4)],
+			[Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2)],
+		]
+		inst.shape_colors = [Color(1.0, 0.80, 0.30), Color(0.60, 0.95, 0.60), Color(0.95, 0.55, 1.0)]
+		inst.queue_redraw()
 	await get_tree().create_timer(0.8).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

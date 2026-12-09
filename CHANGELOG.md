@@ -2,6 +2,35 @@
 
 All notable changes to GridBloom. One app / one package forever.
 
+## [1.4.0] — 2026-12-09
+
+Shapes, icons and themed backgrounds.
+
+### Added
+
+- **Full puzzle piece set**: single, domino, lines of 3/4/5, 2x2, 2x3, 3x3,
+  small corner, L, J, T, S, Z, plus and big corner (16 base shapes).
+- **Omni-directional spawn**: all four rotations are generated at startup, so
+  a line can arrive flat or upright, rectangles can stand, and corners face
+  every way (38 unique variants).
+- **Themed background textures** for all six palettes: candy stripes,
+  mint dots, sunset rays, lavender stars, ocean waves, cocoa swirls.
+- Icon-only, code-drawn **gold crown** (with jewels and outline) and a crisp
+  **gear icon** on the HUD; best score now sits next to the crown.
+
+### Changed
+
+- Tray scales long pieces (5-line, 3x3) to fit their slot; dragging still
+  uses full board size.
+- Removed the duplicate centred "Best" label and the old gear button panel.
+- Home background also uses the per-theme texture and theme-tinted rays.
+
+### Fixed
+
+- Horizontal 4/5-long pieces used to overflow the tray slot boundaries.
+- Score was drawn twice (crown + centre label); best score now has a single
+  home next to the crown.
+
 ## [1.3.0] — 2026-12-09
 
 Seasonal Bloom gameplay upgrade. No rebuild; existing saves stay valid.

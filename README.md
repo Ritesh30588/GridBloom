@@ -3,7 +3,7 @@
 Original 10x10 + 8x8 block puzzle game built with Godot 4.x / GDScript.
 Android portrait, offline, original code, visuals, sound effects and music.
 
-**Version 1.3.0 — Bloom Candy** 🍬
+**Version 1.4.0 — Seasonal Bloom** 🌸
 
 ## Current Status (verified)
 
@@ -11,7 +11,7 @@ Android portrait, offline, original code, visuals, sound effects and music.
 |------|--------|
 | Godot import (headless) | ✅ No errors |
 | Home / game scene run | ✅ No errors |
-| Logic tests (28 checks) | ✅ 28/28 PASS |
+| Logic tests (30 checks) | ✅ 30/30 PASS |
 | Classic 10x10 / 8x8 / Time / Daily modes | ✅ Implemented |
 | Adventure mode (96 levels) | ✅ Implemented |
 | Loading splash screen | ✅ Implemented |
@@ -19,12 +19,13 @@ Android portrait, offline, original code, visuals, sound effects and music.
 | Stats + achievements + daily streak | ✅ Implemented |
 | Original sound effects | ✅ 20 synthesized WAVs |
 | Bloom Candy music | ✅ 32s original loop |
-| Six original themes + auto rotation | ✅ Implemented |
+| Six original themes + textures + auto rotation | ✅ Implemented |
+| 38 piece shapes, all rotations (omni-directional) | ✅ Implemented |
 | Board-clear event + 300 bonus | ✅ Implemented |
 | Combo x2–x8 multiplier | ✅ Implemented |
 | Animations (pop, confetti, combo, shake, sparkles) | ✅ Implemented |
 | Power-ups (Bomb, Shuffle) | ✅ Implemented |
-| In-game crown score + gear pause menu | ✅ Implemented |
+| Icon-only crown + gear HUD icons | ✅ Implemented |
 | Corner Bloom mascot popup | ✅ Implemented |
 | Game-over trophy + percentile | ✅ Implemented |
 | Android debug APK (GitHub Actions) | ✅ Built & downloaded |
@@ -51,8 +52,16 @@ are saved to `user://adventure.json`.
 Sound and music can be muted separately on the Home screen; both settings are
 saved to `user://settings.cfg`.
 
-## Seasonal Bloom Edition (v1.3)
+## Seasonal Bloom Edition (v1.4)
 
+- **Full Block Blast-style shape set**: single, domino, lines of 3/4/5,
+  2x2, 2x3, 3x3, small corner, L, J, T, S, Z, plus and big corner
+- **Omni-directional pieces**: every shape is generated in all four rotations,
+  so lines come flat or upright and rectangles can stand up
+- Crisp **gold crown + gear icons** drawn in code, icon-only HUD (no buttons)
+- **Per-theme background textures**: candy stripes, mint dots, sunset rays,
+  lavender stars, ocean waves and cocoa swirls
+- Long pieces scale down to fit the tray while dragging stays board-sized
 - **Board clear** celebration: 300 bonus, input lock, flash, burst, sound
 - **8x8 Classic** mode beside the original 10x10 board
 - **Six original themes** with smooth cross-fade and auto-rotate
@@ -109,7 +118,7 @@ Expected output: `TESTS_DONE failures=0`.
 - `tools/make_music_v12.py` — regenerates the Bloom Candy music loop
 - `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons
 - `tools/make_icon.ps1` — regenerates the original logo/icons
-- `tests/` — headless logic + audio tests (28 checks)
+- `tests/` — headless logic + audio tests (30 checks)
 - `AI_AUDIT.md` — feature-gap audit with severity and evidence
 - `IMPLEMENTATION_STATUS.md` — what shipped, what is blocked
 - `CHANGELOG.md` — version history

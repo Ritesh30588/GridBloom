@@ -1,8 +1,8 @@
-# GridBloom — AI Audit (v1.3.0)
+# GridBloom — AI Audit (v1.4.0)
 
 Audit date: 2026-12-09
 Scope: whole project (`scripts/`, `scenes/`, `tests/`, Android export)
-Method: source review + 28 headless checks + scene smoke run.
+Method: source review + 30 headless checks + scene smoke run.
 
 ## Severity legend
 
@@ -18,6 +18,9 @@ Method: source review + 28 headless checks + scene smoke run.
 | 1 | Board | 10x10 classic board | ✅ COMPLETE | `board_size = 10`, board panel 580 px |
 | 2 | Board | 8x8 classic mode | ✅ COMPLETE | `mode == "classic8"`, 8x8 layout test |
 | 3 | Tray | 3-piece tray | ✅ COMPLETE | `spawn_shapes()` always creates 3 pieces |
+| 3a | Tray | Full Block Blast-style shape set | ✅ COMPLETE | 16 base shapes in `SHAPE_BASES` |
+| 3b | Tray | Omni-directional pieces (all rotations) | ✅ COMPLETE | `_build_shape_variants()` → 38 variants, Test 29 |
+| 3c | Tray | Long pieces fit the slot | ✅ COMPLETE | `_dock_scale()`, Test 30 |
 | 4 | Drag & drop | Pick / drop / ghost | ✅ COMPLETE | `_try_pick`, `_try_drop`, `_draw_ghost` |
 | 5 | Placement | Bounds + overlap rules | ✅ COMPLETE | Tests 4–5 |
 | 6 | Clearing | Row + column clear | ✅ COMPLETE | Tests 1–2 |
@@ -47,6 +50,24 @@ Method: source review + 28 headless checks + scene smoke run.
 | 30 | Android | Release AAB / keystore | ⛔ BLOCKED | User-side Play Console + keystore |
 | 31 | Haptics | Vibration on placement / clear | ⚠️ NOT IMPLEMENTED | Deliberately deferred; needs device QA |
 | 32 | Online | Leaderboards / cloud save | ⚠️ NOT IMPLEMENTED | Offline-only by design |
+| 33 | HUD | Crisp crown + gear icons | ✅ COMPLETE | `_draw_crown()`, `_draw_gear()`, icon-only button |
+| 34 | Themes | Background texture per theme | ✅ COMPLETE | `BloomThemes.draw_pattern()` on Home + game |
+| 35 | HUD | Best score next to crown | ✅ COMPLETE | `_draw_crown_score()` |
+
+## P0 issues found and fixed in v1.4.0
+
+1. **Shape pool was incomplete** — only 12 hand-written pieces, no line of 5,
+   no 3x3, no S/Z, no plus, and single-direction corners.
+2. **Pieces were not omni-directional** — horizontal-only entries meant the
+   tray never consistently offered upright rectangles or vertical lines.
+3. **Long pieces overflowed the tray** — 4/5-long lines were wider than the
+   slot; the tray now scales them while dragging stays board-sized.
+4. **Duplicate score display** — crown score and the centred label both drew
+   the same number; best now lives next to the crown.
+5. **Gear was a rounded button with a glyph** — replaced by a code-drawn,
+   icon-only gear; crown redrawn with outline and jewels.
+6. **Theme backgrounds were only colour gradients** — added a distinct
+   texture per palette on Home and in game.
 
 ## P0 issues found and fixed in v1.3.0
 
@@ -70,6 +91,6 @@ Method: source review + 28 headless checks + scene smoke run.
 
 ## Verification
 
-- Headless tests: **28/28 PASS**, `TESTS_DONE failures=0`.
+- Headless tests: **30/30 PASS**, `TESTS_DONE failures=0`.
 - Scenes smoke-run in headless mode without script errors.
 - APK/package verification is recorded in `IMPLEMENTATION_STATUS.md`.

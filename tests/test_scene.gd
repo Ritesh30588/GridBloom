@@ -417,5 +417,53 @@ func _ready() -> void:
 	else:
 		print("PASS theme persistence")
 
+	# TEST 29: every base shape is present in all four rotations
+	main._build_shape_variants()
+	var shape_keys := {}
+	for s in main.SHAPES:
+		var key := ""
+		for c in s:
+			key += "%d,%d;" % [c.x, c.y]
+		shape_keys[key] = true
+	var has_h5: bool = shape_keys.has("0,0;1,0;2,0;3,0;4,0;")
+	var has_v5: bool = shape_keys.has("0,0;0,1;0,2;0,3;0,4;")
+	var has_sq3: bool = shape_keys.has("0,0;1,0;2,0;0,1;1,1;2,1;0,2;1,2;2,2;")
+	var has_rect_h: bool = shape_keys.has("0,0;1,0;2,0;0,1;1,1;2,1;")
+	var has_rect_v: bool = shape_keys.has("0,0;1,0;0,1;1,1;0,2;1,2;")
+	var has_s: bool = shape_keys.has("1,0;2,0;0,1;1,1;")
+	var has_z: bool = shape_keys.has("0,0;1,0;1,1;2,1;")
+	var has_plus: bool = shape_keys.has("1,0;0,1;1,1;2,1;1,2;")
+	var has_big_l: bool = shape_keys.has("0,0;0,1;0,2;1,2;2,2;")
+	if not (has_h5 and has_v5 and has_sq3 and has_rect_h and has_rect_v and has_s and has_z and has_plus and has_big_l):
+		print("FAIL shape variants: h5=", has_h5, " v5=", has_v5, " sq3=", has_sq3, " rectH=", has_rect_h, " rectV=", has_rect_v, " s=", has_s, " z=", has_z, " plus=", has_plus, " bigL=", has_big_l)
+		failures += 1
+	elif shape_keys.size() != main.SHAPES.size():
+		print("FAIL duplicate shape variants: keys=", shape_keys.size(), " shapes=", main.SHAPES.size())
+		failures += 1
+	else:
+		print("PASS omni-directional shape pool (", main.SHAPES.size(), " variants)")
+
+	# TEST 30: long pieces are scaled to fit the tray slot
+	main.current_shapes = [
+		[Vector2i(0, 0)],
+		[Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0)],
+		[Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3), Vector2i(0, 4)],
+	]
+	var k_single: float = main._dock_scale(main.current_shapes[0])
+	var k_h5: float = main._dock_scale(main.current_shapes[1])
+	var k_v5: float = main._dock_scale(main.current_shapes[2])
+	var fits := true
+	for i in range(main.current_shapes.size()):
+		var r: Rect2 = main._slot_rect(i)
+		var org: Vector2 = main._shape_dock_origin(i)
+		var sz: Vector2 = main._shape_pixel_size(main.current_shapes[i], main._dock_scale(main.current_shapes[i]))
+		if org.x < r.position.x - 0.5 or org.y < r.position.y - 0.5 or org.x + sz.x > r.end.x + 0.5 or org.y + sz.y > r.end.y + 0.5:
+			fits = false
+	if not (fits and is_equal_approx(k_single, 1.0) and k_h5 < 1.0 and k_v5 < 1.0):
+		print("FAIL tray scaling: fits=", fits, " k1=", k_single, " kh=", k_h5, " kv=", k_v5)
+		failures += 1
+	else:
+		print("PASS tray fits long shapes")
+
 	print("TESTS_DONE failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)
