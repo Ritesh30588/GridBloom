@@ -1,72 +1,77 @@
-# GridBloom — Scoring System
+# GridBloom — Scoring System (v1.3)
 
-## Point Values
+## Point values
 
 | Action | Points |
 |--------|--------|
 | Place 1 block cell | 10 |
-| Clear 1 row | 100 |
-| Clear 1 column | 100 |
+| Clear 1 row or column | 100 × combo multiplier |
 | Simultaneous clear bonus | +50 per extra line beyond the first |
-| Combo (consecutive clears) | +25 × combo_level |
+| Combo multiplier | x2 … x8 (1st clear = x2, 7th+ = x8) |
+| Board clear (every cell empty) | +300 once per clear |
 
-## Scoring Formula
+## Formula
 
 ```
-total_score += (cells_placed × 10)
-total_score += (rows_cleared × 100)
-total_score += (cols_cleared × 100)
+total_score += cells_placed * 10
 
-if total_lines_cleared_this_move > 1:
-    total_score += (total_lines_cleared_this_move - 1) × 50
-
-if this_move_cleared_any_line:
-    combo_level += 1
-    total_score += combo_level × 25
+if lines_cleared_this_move > 0:
+    combo += 1
+    combo_grace = 3                       # survives 3 non-clearing moves
+    multiplier = min(combo + 1, 8)        # x2 ... x8
+    total_score += lines * 100 * multiplier
+    if lines > 1:
+        total_score += (lines - 1) * 50
+    if board_is_empty:
+        total_score += 300
 else:
-    combo_level = 0
+    combo_grace -= 1
+    if combo_grace <= 0:
+        combo = 0
 ```
+
+The combo multiplier applies to the line points only. Cell placement points are
+never multiplied. The board-clear bonus is flat and is never multiplied.
 
 ## Examples
 
-### Example 1: Place 4 cells, no clear
-- 4 × 10 = 40
-- combo resets to 0
-- **Score gained: 40**
+### Example 1: place 4 cells, no clear
+- 4 × 10 = **40**
+- combo grace drops by one; combo only resets after three such moves.
 
-### Example 2: Place shape, clear 1 row
-- Cells placed: 4 → 40
-- 1 row cleared → 100
-- Combo = 1 → +25
-- **Score gained: 165**
+### Example 2: first clear, one row
+- 1 row × 100 × x2 = **200**
 
-### Example 3: Place shape, clear 1 row + 1 column (simultaneous)
-- Cells placed: 5 → 50
-- 1 row → 100, 1 column → 100
-- Simultaneous: 2 lines → +50
-- Combo = 1 → +25
-- **Score gained: 325**
+### Example 3: first clear, one row + one column
+- 2 lines × 100 × x2 = 400
+- simultaneous bonus = +50
+- **450**
 
-### Example 4: Combo streak — 3 consecutive moves each clearing lines
-- Move 1: clear 1 row → 100 + combo(1)×25 = 125
-- Move 2: clear 1 row → 100 + combo(2)×25 = 150
-- Move 3: clear 2 rows → 200 + simultaneous(1)×50 + combo(3)×25 = 325
-- **Combo total: 600**
+### Example 4: third clear in a row, two lines
+- combo = 3 → multiplier x4
+- 2 × 100 × 4 = 800
+- simultaneous bonus +50
+- **850**
+
+### Example 5: board clear
+- last line clear at combo x3 = 300
+- board-clear bonus = **+300**
+- total for the move = **600**
 
 ## Persistence
 
-- `best_score` — saved locally in user://savegame.json
-- `total_lines_cleared` — cumulative across all games
-- `games_played` — count
-- `daily_streak` — consecutive days with at least one game played
+- `best_score` — `user://savegame.json`
+- `lines`, `blocks`, `largest_combo`, `board_clears`,
+  `games`, `total_score` — `user://profile.json`
+- `daily_streak`, `longest_streak` — `user://profile.json`
 
-## Testing Checklist (to be verified after Godot install)
+## Test coverage
 
-- [ ] 10 pts per placed cell
-- [ ] 100 pts per cleared row
-- [ ] 100 pts per cleared column
-- [ ] Simultaneous row + column bonus
-- [ ] Combo bonus increments on consecutive clears
-- [ ] Combo resets on non-clearing move
-- [ ] Best score saved and loaded
-- [ ] Lines cleared counter accurate
+- [x] 10 pts per placed cell
+- [x] Row and column clear
+- [x] Simultaneous bonus
+- [x] Combo multiplier x2 / x3
+- [x] Combo survives three non-clearing placements
+- [x] Board clear +300, no duplicate reward
+- [x] Best score saved and loaded
+- [x] Lines / stats counters

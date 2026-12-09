@@ -11,6 +11,11 @@ func _ready() -> void:
 	if mode == "adventure":
 		GameState.selected_mode = "adventure"
 		GameState.selected_level = int(args[3]) if args.size() > 3 else 1
+	elif mode == "classic8":
+		GameState.selected_mode = "classic8"
+	elif mode == "theme":
+		GameState.theme_index = int(args[3]) if args.size() > 3 else 2
+		GameState.auto_theme = false
 	var packed = load(scene_path)
 	if packed == null:
 		print("CAPTURE_FAIL load ", scene_path)
@@ -34,6 +39,20 @@ func _ready() -> void:
 		inst.combo_time = 2.0
 		inst.combo_color = Color(1.0, 0.82, 0.25)
 		inst.queue_redraw()
+	elif mode == "boardclear":
+		inst.game_over = false
+		inst.score = 1280
+		inst.board_clear_time = 2.0
+		inst.board_clear_bonus = 300
+		inst.board_clear_count = 1
+		inst.queue_redraw()
+	elif mode == "toast":
+		inst.toast_text = "ACHIEVEMENT  Clean Sweep"
+		inst.toast_color = Color(1.0, 0.86, 0.35)
+		inst.toast_time = 2.0
+		inst.queue_redraw()
+	elif mode == "stats" and inst.has_method("_open_stats"):
+		inst._open_stats()
 	await get_tree().create_timer(0.8).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

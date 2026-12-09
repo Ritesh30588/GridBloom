@@ -286,13 +286,126 @@ def sfx_jingle():
     save("jingle", b, 0.72)
 
 
+def sfx_clear_small():
+    b = new_buf(0.40)
+    notes = [(783.99, 0.00), (987.77, 0.055), (1174.66, 0.11)]
+    for f, st in notes:
+        add_sine(b, st, 0.20, f, None, 0.22, attack=0.002, release=0.11,
+                 harmonics=(1.0, 0.30, 0.10))
+    add_noise(b, 0.04, 0.16, 0.04, lowpass=0.9, decay=4.0)
+    save("clear_small", b, 0.78)
+
+
+def sfx_clear_big():
+    b = new_buf(0.88)
+    notes = [(523.25, 0.00), (659.25, 0.06), (783.99, 0.12),
+             (1046.50, 0.18), (1318.51, 0.24)]
+    for f, st in notes:
+        add_sine(b, st, 0.30, f, None, 0.23, attack=0.002, release=0.14,
+                 harmonics=(1.0, 0.34, 0.12))
+    for i in range(8):
+        add_sine(b, 0.20 + i * 0.033, 0.22, 1800 + i * 240, None, 0.045,
+                 attack=0.002, release=0.11, harmonics=(1.0, 0.2))
+    add_noise(b, 0.16, 0.30, 0.06, lowpass=0.95, decay=3.0)
+    save("clear_big", b, 0.86)
+
+
+def sfx_clear_mega():
+    b = new_buf(1.15)
+    notes = [(392.00, 0.00), (523.25, 0.06), (659.25, 0.12),
+             (783.99, 0.18), (1046.50, 0.24), (1318.51, 0.30),
+             (1567.98, 0.36)]
+    for f, st in notes:
+        add_sine(b, st, 0.34, f, None, 0.20, attack=0.002, release=0.16,
+                 harmonics=(1.0, 0.36, 0.14))
+    add_sine(b, 0.0, 0.55, 110, 70, 0.30, attack=0.002, release=0.25,
+             harmonics=(1.0, 0.4))
+    for i in range(10):
+        add_sine(b, 0.30 + i * 0.035, 0.26, 2000 + i * 220, None, 0.042,
+                 attack=0.002, release=0.14, harmonics=(1.0,))
+    add_noise(b, 0.20, 0.45, 0.07, lowpass=0.95, decay=2.6)
+    save("clear_mega", b, 0.90)
+
+
+def sfx_board_clear():
+    b = new_buf(1.95)
+    notes = [(523.25, 0.00), (659.25, 0.10), (783.99, 0.20),
+             (1046.50, 0.30), (1318.51, 0.42), (1567.98, 0.54),
+             (2093.00, 0.68)]
+    for f, st in notes:
+        add_bell(b, st, 0.80, f, 0.18, decay=2.8)
+        add_sine(b, st, 0.30, f, None, 0.16, attack=0.002, release=0.15,
+                 harmonics=(1.0, 0.30))
+    add_sine(b, 0.0, 0.70, 95, 48, 0.42, attack=0.002, release=0.35,
+             harmonics=(1.0, 0.45, 0.18))
+    for i in range(16):
+        add_sine(b, 0.35 + i * 0.045, 0.30, 2200 + i * 150, None, 0.035,
+                 attack=0.002, release=0.16, harmonics=(1.0,))
+    add_noise(b, 0.30, 0.90, 0.05, lowpass=0.98, decay=1.8)
+    save("board_clear", b, 0.92)
+
+
+def sfx_theme():
+    b = new_buf(0.80)
+    add_sine(b, 0.0, 0.55, 320, 1180, 0.26, attack=0.02, release=0.22,
+             harmonics=(1.0, 0.22, 0.08), vib=0.004, vib_rate=6.0)
+    add_noise(b, 0.0, 0.65, 0.12, lowpass=0.55, decay=2.2, attack=0.08)
+    for i in range(5):
+        add_sine(b, 0.18 + i * 0.06, 0.24, 1400 + i * 300, None, 0.055,
+                 attack=0.003, release=0.13, harmonics=(1.0, 0.2))
+    save("theme", b, 0.72)
+
+
+def sfx_highscore():
+    b = new_buf(1.35)
+    notes = [(523.25, 0.00), (659.25, 0.11), (783.99, 0.22),
+             (1046.50, 0.33), (1318.51, 0.46), (1567.98, 0.60)]
+    for f, st in notes:
+        add_sine(b, st, 0.42, f, None, 0.20, attack=0.003, release=0.20,
+                 harmonics=(1.0, 0.32, 0.12))
+        add_bell(b, st + 0.02, 0.55, f, 0.10, decay=3.2)
+    for i in range(10):
+        add_sine(b, 0.50 + i * 0.04, 0.26, 2100 + i * 180, None, 0.038,
+                 attack=0.002, release=0.14, harmonics=(1.0,))
+    save("highscore", b, 0.86)
+
+
+def sfx_achievement():
+    b = new_buf(0.95)
+    for i, f in enumerate((659.25, 830.61, 1046.50, 1318.51)):
+        add_bell(b, i * 0.075, 0.62, f, 0.16, decay=3.0)
+        add_sine(b, i * 0.075, 0.26, f, None, 0.11, attack=0.003,
+                 release=0.14, harmonics=(1.0, 0.24))
+    save("achievement", b, 0.80)
+
+
+def sfx_daily():
+    b = new_buf(1.05)
+    notes = [(523.25, 0.00), (587.33, 0.09), (659.25, 0.18),
+             (783.99, 0.27), (1046.50, 0.38)]
+    for f, st in notes:
+        add_sine(b, st, 0.34, f, None, 0.20, attack=0.004, release=0.18,
+                 harmonics=(1.0, 0.28, 0.10))
+    add_bell(b, 0.40, 0.60, 1318.51, 0.14, decay=3.4)
+    add_noise(b, 0.0, 0.55, 0.035, lowpass=0.9, decay=2.5, attack=0.05)
+    save("daily", b, 0.80)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sfx_pick()
     sfx_place()
     sfx_invalid()
     sfx_clear()
+    sfx_clear_small()
+    sfx_clear_big()
+    sfx_clear_mega()
+    sfx_board_clear()
     sfx_combo()
+    sfx_theme()
+    sfx_highscore()
+    sfx_achievement()
+    sfx_daily()
     sfx_bomb()
     sfx_shuffle()
     sfx_gameover()

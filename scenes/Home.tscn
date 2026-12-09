@@ -30,6 +30,15 @@ offset_bottom = 102.0
 theme_override_font_sizes/font_size = 22
 text = "SET"
 
+[node name="StatsButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 26.0
+offset_right = 168.0
+offset_bottom = 102.0
+theme_override_font_sizes/font_size = 22
+text = "STATS"
+
 [node name="AdventureButton" type="Button" parent="."]
 layout_mode = 0
 offset_left = 100.0
@@ -43,10 +52,19 @@ text = "ADVENTURE"
 layout_mode = 0
 offset_left = 100.0
 offset_top = 902.0
-offset_right = 620.0
+offset_right = 450.0
 offset_bottom = 1010.0
 theme_override_font_sizes/font_size = 38
 text = "CLASSIC"
+
+[node name="Classic8Button" type="Button" parent="."]
+layout_mode = 0
+offset_left = 470.0
+offset_top = 902.0
+offset_right = 620.0
+offset_bottom = 1010.0
+theme_override_font_sizes/font_size = 28
+text = "8x8"
 
 [node name="DailyButton" type="Button" parent="."]
 layout_mode = 0
@@ -67,7 +85,7 @@ theme_override_colors/font_color = Color(0.82, 0.90, 1, 0.72)
 theme_override_colors/font_outline_color = Color(0.04, 0.10, 0.30, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 18
-text = "v1.2.1  •  Bloom Candy  •  Free"
+text = "v1.3.0  •  Seasonal Bloom  •  Free"
 horizontal_alignment = 1
 
 [node name="SettingsPanel" type="Control" parent="."]
@@ -131,5 +149,72 @@ offset_left = 120.0
 offset_top = 300.0
 offset_right = 380.0
 offset_bottom = 372.0
+theme_override_font_sizes/font_size = 28
+text = "Close"
+
+[node name="ThemeButton" type="Button" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 208.0
+offset_right = 480.0
+offset_bottom = 278.0
+theme_override_font_sizes/font_size = 24
+text = "Theme: Auto"
+
+[node name="StatsPanel" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="StatsPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.68)
+
+[node name="Card" type="Panel" parent="StatsPanel"]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 300.0
+offset_right = 630.0
+offset_bottom = 980.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings")
+
+[node name="Title" type="Label" parent="StatsPanel/Card"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 24.0
+offset_right = 540.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 38
+text = "Bloom Stats"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="StatsPanel/Card"]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 96.0
+offset_right = 500.0
+offset_bottom = 556.0
+theme_override_colors/font_color = Color(0.90, 0.95, 1, 1)
+theme_override_constants/line_spacing = 4
+theme_override_font_sizes/font_size = 20
+text = "Best: 0"
+autowrap_mode = 2
+
+[node name="CloseButton" type="Button" parent="StatsPanel/Card"]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 570.0
+offset_right = 400.0
+offset_bottom = 642.0
 theme_override_font_sizes/font_size = 28
 text = "Close"

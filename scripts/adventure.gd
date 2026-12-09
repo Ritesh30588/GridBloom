@@ -115,16 +115,16 @@ func _draw_star(center: Vector2, radius: float, color: Color) -> void:
 	draw_colored_polygon(pts, color)
 
 func _draw_lock(center: Vector2) -> void:
-	draw_rect(Rect2(center - Vector2(7, 2), Vector2(14, 12)), Color(0.70, 0.78, 0.95), true, 3)
+	draw_rect(Rect2(center - Vector2(7, 2), Vector2(14, 12)), Color(0.70, 0.78, 0.95), true)
 	draw_arc(center + Vector2(0, -3), 6.0, PI, TAU, 10, Color(0.70, 0.78, 0.95), 2.0)
 
 func _draw_trophy(center: Vector2) -> void:
 	var gold := Color(1.0, 0.82, 0.25)
-	draw_rect(Rect2(center + Vector2(-16, 28), Vector2(32, 7)), gold, true, 3)
-	draw_rect(Rect2(center + Vector2(-22, 14), Vector2(44, 15)), gold, true, 4)
-	draw_rect(Rect2(center + Vector2(-26, 4), Vector2(52, 8)), gold, true, 4)
-	draw_rect(Rect2(center + Vector2(-32, 8), Vector2(7, 14)), Color(1.0, 0.82, 0.25, 0.7), true, 3)
-	draw_rect(Rect2(center + Vector2(25, 8), Vector2(7, 14)), Color(1.0, 0.82, 0.25, 0.7), true, 3)
+	draw_rect(Rect2(center + Vector2(-16, 28), Vector2(32, 7)), gold, true)
+	draw_rect(Rect2(center + Vector2(-22, 14), Vector2(44, 15)), gold, true)
+	draw_rect(Rect2(center + Vector2(-26, 4), Vector2(52, 8)), gold, true)
+	draw_rect(Rect2(center + Vector2(-32, 8), Vector2(7, 14)), Color(1.0, 0.82, 0.25, 0.7), true)
+	draw_rect(Rect2(center + Vector2(25, 8), Vector2(7, 14)), Color(1.0, 0.82, 0.25, 0.7), true)
 
 func _input(event: InputEvent) -> void:
 	var pressed := false

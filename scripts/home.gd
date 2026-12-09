@@ -25,11 +25,16 @@ var sparkles := []
 
 @onready var adventure_button := $AdventureButton
 @onready var classic_button := $ClassicButton
+@onready var classic8_button := $Classic8Button
 @onready var daily_button := $DailyButton
 @onready var settings_button := $SettingsButton
+@onready var stats_button := $StatsButton
 @onready var settings_panel := $SettingsPanel
+@onready var stats_panel := $StatsPanel
+@onready var stats_label := $StatsPanel/Card/StatsLabel
 @onready var sound_button := $SettingsPanel/Card/SoundButton
 @onready var music_button := $SettingsPanel/Card/MusicButton
+@onready var theme_button := $SettingsPanel/Card/ThemeButton
 
 func _ready() -> void:
 	rng.seed = 20261228
@@ -62,21 +67,30 @@ func _ready() -> void:
 
 	_style_mode_button(adventure_button, Color(0.98, 0.62, 0.15))
 	_style_mode_button(classic_button, Color(0.20, 0.78, 0.52))
+	_style_mode_button(classic8_button, Color(0.16, 0.66, 0.62))
 	_style_mode_button(daily_button, Color(0.22, 0.56, 0.95))
 	_style_small_button(settings_button, Color(0.16, 0.34, 0.74))
+	_style_small_button(stats_button, Color(0.16, 0.34, 0.74))
 	_style_small_button(sound_button, Color(0.20, 0.44, 0.86))
 	_style_small_button(music_button, Color(0.20, 0.44, 0.86))
+	_style_small_button(theme_button, Color(0.42, 0.32, 0.72))
 	_style_small_button($SettingsPanel/Card/CloseButton, Color(0.20, 0.44, 0.86))
+	_style_small_button($StatsPanel/Card/CloseButton, Color(0.20, 0.44, 0.86))
 
 	adventure_button.pressed.connect(_on_adventure)
 	classic_button.pressed.connect(_start.bind("classic"))
+	classic8_button.pressed.connect(_start.bind("classic8"))
 	daily_button.pressed.connect(_start.bind("daily"))
 	settings_button.pressed.connect(_open_settings)
+	stats_button.pressed.connect(_open_stats)
 	$SettingsPanel/Card/CloseButton.pressed.connect(_close_settings)
+	$StatsPanel/Card/CloseButton.pressed.connect(_close_stats)
 	sound_button.pressed.connect(_toggle_sound)
 	music_button.pressed.connect(_toggle_music)
+	theme_button.pressed.connect(_cycle_theme)
 
 	settings_panel.visible = false
+	stats_panel.visible = false
 	_refresh_toggles()
 	queue_redraw()
 	set_process(true)
@@ -166,7 +180,7 @@ func _draw_crown(center: Vector2) -> void:
 		center + Vector2(42, 14),
 	])
 	draw_colored_polygon(pts, gold)
-	draw_rect(Rect2(center + Vector2(-42, 14), Vector2(84, 10)), gold.darkened(0.12), true, 4)
+	draw_rect(Rect2(center + Vector2(-42, 14), Vector2(84, 10)), gold.darkened(0.12), true)
 	for p in [center + Vector2(-42, -16), center + Vector2(0, -26), center + Vector2(42, -16)]:
 		draw_circle(p, 7.0, gold.lightened(0.15))
 
@@ -197,9 +211,15 @@ func _draw_logo() -> void:
 func _draw() -> void:
 	var sz := get_viewport_rect().size
 
+	var ti := 0
+	if typeof(GameState) != TYPE_NIL:
+		ti = GameState.theme_index
+	var th := BloomThemes.theme(ti)
+	var bg_top: Color = th["bg_top"]
+	var bg_bottom: Color = th["bg_bottom"]
 	for i in range(48):
 		var f := float(i) / 48.0
-		draw_rect(Rect2(0.0, f * sz.y, sz.x, sz.y / 48.0 + 1.0), BG_TOP.lerp(BG_BOTTOM, f), true)
+		draw_rect(Rect2(0.0, f * sz.y, sz.x, sz.y / 48.0 + 1.0), bg_top.lerp(bg_bottom, f), true)
 
 	# Soft light rays from the top centre
 	for i in range(30):
@@ -237,6 +257,7 @@ func _on_adventure() -> void:
 
 func _open_settings() -> void:
 	AudioManager.play("click", -4.0)
+	stats_panel.visible = false
 	settings_panel.visible = true
 	_refresh_toggles()
 
@@ -244,9 +265,62 @@ func _close_settings() -> void:
 	AudioManager.play("click", -4.0)
 	settings_panel.visible = false
 
+func _open_stats() -> void:
+	AudioManager.play("click", -4.0)
+	settings_panel.visible = false
+	stats_panel.visible = true
+	_refresh_stats()
+
+func _close_stats() -> void:
+	AudioManager.play("click", -4.0)
+	stats_panel.visible = false
+
 func _refresh_toggles() -> void:
 	sound_button.text = "Sound: ON" if AudioManager.enabled else "Sound: OFF"
 	music_button.text = "Music: ON" if (AudioManager.music_enabled and AudioManager.enabled) else "Music: OFF"
+	theme_button.text = _theme_label()
+
+func _theme_label() -> String:
+	if typeof(GameState) == TYPE_NIL:
+		return "Theme: Candy Sky"
+	if GameState.auto_theme:
+		return "Theme: Auto"
+	return "Theme: " + BloomThemes.theme_name(GameState.theme_index)
+
+func _cycle_theme() -> void:
+	if typeof(GameState) == TYPE_NIL:
+		return
+	if GameState.auto_theme:
+		GameState.auto_theme = false
+		GameState.theme_index = posmod(GameState.theme_index + 1, BloomThemes.count())
+	else:
+		GameState.theme_index = posmod(GameState.theme_index + 1, BloomThemes.count())
+		if GameState.theme_index == 0:
+			GameState.auto_theme = true
+	GameState.save_profile()
+	AudioManager.play("theme", -4.0)
+	_refresh_toggles()
+	queue_redraw()
+
+func _refresh_stats() -> void:
+	if typeof(GameState) == TYPE_NIL:
+		return
+	var s: Dictionary = GameState.stats
+	var names := []
+	for id in GameState.ACHIEVEMENT_ORDER:
+		if GameState.is_unlocked(id):
+			names.append("• " + String(GameState.ACHIEVEMENTS[id]))
+	var ach_line := "none yet"
+	if not names.is_empty():
+		ach_line = "\n".join(names)
+	stats_label.text = "Best score: %d\nGames: %d    Average: %d\nLines: %d    Blocks: %d\nLargest combo: x%d\nBoard clears: %d\nDaily streak: %d\n\nAchievements %d/%d\n%s" % [
+		int(s["best_score"]), int(s["games"]), GameState.average_score(),
+		int(s["lines"]), int(s["blocks"]),
+		mini(int(s["largest_combo"]) + 1, 8),
+		int(s["board_clears"]), int(s["longest_streak"]),
+		GameState.achievement_count(), GameState.ACHIEVEMENTS.size(),
+		ach_line,
+	]
 
 func _toggle_sound() -> void:
 	var on := AudioManager.toggle_enabled()

@@ -7,11 +7,10 @@ extends Control
 # combo banner, subtle screen shake, Bomb + Shuffle power-ups.
 # v1.2: purple candy theme, combo ranks, no Christmas assets.
 
-const BOARD_SIZE := 10
-const CELL := 52.0
-const PITCH := 58.0
-const BOARD_ORIGIN := Vector2(70, 190)
-const BOARD_SPAN := 580.0
+const DEFAULT_BOARD_SIZE := 10
+const COMBO_WINDOW := 3
+const BOARD_CLEAR_BONUS := 300
+const THEME_FADE := 0.85
 
 const POINTS_PER_CELL := 10
 const POINTS_PER_LINE := 100
@@ -59,10 +58,16 @@ const PALETTE := [
 
 # State
 var board := []
+var board_size := DEFAULT_BOARD_SIZE
+var block_px := 52.0
+var pitch := 58.0
+var board_origin := Vector2(70, 190)
+var board_span := 580.0
 var score := 0
 var best_score := 0
 var lines_total := 0
 var combo := 0
+var combo_grace := 0
 var game_over := false
 
 var current_shapes := []
@@ -93,6 +98,27 @@ var flash_cols := []
 var flash_time := 0.0
 
 var gloss_box: StyleBoxFlat
+
+# Themes (smooth cross-fade between two palettes)
+var theme_index := 0
+var theme_prev := 0
+var theme_mix := 1.0
+var auto_theme := true
+
+# Board-clear celebration
+var board_clear_time := 0.0
+var board_clear_count := 0
+var board_clear_bonus := 0
+
+# Small toast for achievements / daily bloom
+var toast_text := ""
+var toast_time := 0.0
+var toast_color := Color(1.0, 0.86, 0.35)
+
+# Run stats
+var run_lines := 0
+var run_blocks := 0
+var run_best_combo := 0
 
 # Juice / feedback
 var place_pops := {}          # cell key -> elapsed seconds
@@ -133,6 +159,7 @@ var sparkles := []
 @onready var settings_panel := $SettingsPanel
 @onready var settings_sound_button := $SettingsPanel/Card/SoundButton
 @onready var settings_music_button := $SettingsPanel/Card/MusicButton
+@onready var settings_theme_button := $SettingsPanel/Card/ThemeButton
 @onready var settings_resume_button := $SettingsPanel/Card/ResumeButton
 @onready var settings_replay_button := $SettingsPanel/Card/ReplayButton
 @onready var settings_home_button := $SettingsPanel/Card/HomeButton
@@ -158,14 +185,24 @@ func _ready() -> void:
 	gloss_box = StyleBoxFlat.new()
 	gloss_box.bg_color = Color(1, 1, 1, 0.20)
 	gloss_box.set_corner_radius_all(7)
-	_init_board()
 	_load_save()
 
 	if typeof(GameState) != TYPE_NIL:
 		mode = GameState.selected_mode
+		theme_index = GameState.theme_index
+		theme_prev = theme_index
+		auto_theme = GameState.auto_theme
 		if mode == "adventure":
 			level = GameState.selected_level
 			target_score = GameState.level_target(level)
+		var daily: Dictionary = GameState.claim_daily()
+		if bool(daily.get("new", false)):
+			toast_text = "DAILY BLOOM!  Day " + str(daily.get("streak", 1))
+			toast_color = Color(1.0, 0.86, 0.32)
+			toast_time = 2.2
+			AudioManager.play("daily", -3.0)
+	_apply_mode_layout()
+	_init_board()
 
 	if mode == "daily":
 		var d := Time.get_date_dict_from_system()
@@ -190,6 +227,7 @@ func _ready() -> void:
 	_style_button(level_home_button, Color(0.60, 0.95, 0.60))
 	_style_button(settings_sound_button, Color(0.55, 0.90, 1.0))
 	_style_button(settings_music_button, Color(0.95, 0.72, 1.0))
+	_style_button(settings_theme_button, Color(0.72, 0.62, 1.0))
 	_style_button(settings_resume_button, Color(0.60, 0.95, 0.60))
 	_style_button(settings_replay_button, Color(1.0, 0.78, 0.45))
 	_style_button(settings_home_button, Color(0.70, 0.82, 1.0))
@@ -205,6 +243,7 @@ func _ready() -> void:
 	settings_home_button.pressed.connect(_on_settings_home)
 	settings_sound_button.pressed.connect(_toggle_sound)
 	settings_music_button.pressed.connect(_toggle_music)
+	settings_theme_button.pressed.connect(_cycle_theme)
 	_refresh_settings_buttons()
 	_update_power_buttons()
 	queue_redraw()
@@ -241,11 +280,74 @@ func _style_button(btn: Button, color: Color) -> void:
 	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.65, 0.72))
 	btn.add_theme_font_size_override("font_size", 32)
 
+func _apply_mode_layout() -> void:
+	board_size = 8 if mode == "classic8" else DEFAULT_BOARD_SIZE
+	if board_size == 8:
+		pitch = 70.0
+		block_px = 62.0
+		board_origin = Vector2(84, 190)
+	else:
+		pitch = 58.0
+		block_px = 52.0
+		board_origin = Vector2(70, 190)
+	board_span = float(board_size - 1) * pitch + block_px
+
+func _theme_col(key: String) -> Color:
+	var a: Color = BloomThemes.theme(theme_prev)[key]
+	var b: Color = BloomThemes.theme(theme_index)[key]
+	return a.lerp(b, clampf(theme_mix, 0.0, 1.0))
+
+func _theme_label() -> String:
+	if auto_theme:
+		return "Theme: Auto"
+	return "Theme: " + BloomThemes.theme_name(theme_index)
+
+func _cycle_theme() -> void:
+	theme_prev = theme_index
+	if auto_theme:
+		auto_theme = false
+		theme_index = posmod(theme_index + 1, BloomThemes.count())
+	else:
+		theme_index = posmod(theme_index + 1, BloomThemes.count())
+		if theme_index == 0:
+			auto_theme = true
+	theme_mix = 0.0
+	if typeof(GameState) != TYPE_NIL:
+		GameState.theme_index = theme_index
+		GameState.auto_theme = auto_theme
+		GameState.save_profile()
+	AudioManager.play("theme", -5.0)
+	_refresh_settings_buttons()
+	queue_redraw()
+
+func _advance_theme() -> void:
+	if not auto_theme:
+		return
+	theme_prev = theme_index
+	theme_index = posmod(theme_index + 1, BloomThemes.count())
+	theme_mix = 0.0
+	if typeof(GameState) != TYPE_NIL:
+		GameState.theme_index = theme_index
+		GameState.save_profile()
+	AudioManager.play("theme", -4.0)
+
+func _show_toast(text: String, color: Color, seconds: float = 2.0) -> void:
+	toast_text = text
+	toast_color = color
+	toast_time = seconds
+
+func _unlock_toast(id: String) -> void:
+	if typeof(GameState) == TYPE_NIL:
+		return
+	if GameState.unlock(id):
+		_show_toast("ACHIEVEMENT  " + String(GameState.ACHIEVEMENTS[id]), Color(1.0, 0.86, 0.35), 2.0)
+		AudioManager.play("achievement", -4.0)
+
 func _init_board() -> void:
 	board = []
-	for y in range(BOARD_SIZE):
+	for y in range(board_size):
 		var row := []
-		for x in range(BOARD_SIZE):
+		for x in range(board_size):
 			row.append(null)
 		board.append(row)
 
@@ -312,6 +414,23 @@ func _process(delta: float) -> void:
 			combo_text = ""
 		dirty = true
 
+	if toast_time > 0.0:
+		toast_time -= delta
+		if toast_time <= 0.0:
+			toast_time = 0.0
+			toast_text = ""
+		dirty = true
+
+	if board_clear_time > 0.0:
+		board_clear_time -= delta
+		if board_clear_time < 0.0:
+			board_clear_time = 0.0
+		dirty = true
+
+	if theme_mix < 1.0:
+		theme_mix = minf(1.0, theme_mix + delta / THEME_FADE)
+		dirty = true
+
 	if place_msg_time > 0.0:
 		place_msg_time -= delta
 		if place_msg_time <= 0.0:
@@ -345,7 +464,7 @@ func _shape_bounds(cells: Array) -> Vector2i:
 
 func _shape_pixel_size(cells: Array) -> Vector2:
 	var b := _shape_bounds(cells)
-	return Vector2(float(b.x - 1) * PITCH + CELL, float(b.y - 1) * PITCH + CELL)
+	return Vector2(float(b.x - 1) * pitch + block_px, float(b.y - 1) * pitch + block_px)
 
 func _slot_rect(i: int) -> Rect2:
 	return Rect2(Vector2(30.0 + float(i) * 220.0, 840.0), Vector2(200.0, 240.0))
@@ -377,7 +496,7 @@ func _can_place(cells: Array, anchor: Vector2i) -> bool:
 	for c in cells:
 		var x: int = anchor.x + c.x
 		var y: int = anchor.y + c.y
-		if x < 0 or x >= BOARD_SIZE or y < 0 or y >= BOARD_SIZE:
+		if x < 0 or x >= board_size or y < 0 or y >= board_size:
 			return false
 		if board[y][x] != null:
 			return false
@@ -388,24 +507,27 @@ func _place_shape(cells: Array, anchor: Vector2i, color: Color) -> void:
 		var x: int = anchor.x + c.x
 		var y: int = anchor.y + c.y
 		board[y][x] = color
-		place_pops[y * BOARD_SIZE + x] = 0.0
+		place_pops[y * board_size + x] = 0.0
 	score += cells.size() * POINTS_PER_CELL
+	run_blocks += cells.size()
+	if typeof(GameState) != TYPE_NIL:
+		GameState.add_blocks(cells.size())
 	_clear_lines()
 
 func _clear_lines() -> void:
 	var rows := []
 	var cols := []
-	for y in range(BOARD_SIZE):
+	for y in range(board_size):
 		var full := true
-		for x in range(BOARD_SIZE):
+		for x in range(board_size):
 			if board[y][x] == null:
 				full = false
 				break
 		if full:
 			rows.append(y)
-	for x in range(BOARD_SIZE):
+	for x in range(board_size):
 		var full := true
-		for y in range(BOARD_SIZE):
+		for y in range(board_size):
 			if board[y][x] == null:
 				full = false
 				break
@@ -415,42 +537,50 @@ func _clear_lines() -> void:
 	var total: int = rows.size() + cols.size()
 	if total > 0:
 		combo += 1
-		score += rows.size() * POINTS_PER_LINE
-		score += cols.size() * POINTS_PER_LINE
+		combo_grace = COMBO_WINDOW
+		var mult: int = mini(combo + 1, 8)
+		score += total * POINTS_PER_LINE * mult
 		if total > 1:
 			score += (total - 1) * 50
-		score += combo * COMBO_BONUS
 		lines_total += total
+		run_lines += total
+		run_best_combo = maxi(run_best_combo, combo)
+		if typeof(GameState) != TYPE_NIL:
+			GameState.add_lines(total, combo)
 		flash_rows = rows.duplicate()
 		flash_cols = cols.duplicate()
 		flash_time = FLASH_DURATION
 
 		for y in rows:
-			for x in range(BOARD_SIZE):
+			for x in range(board_size):
 				if board[y][x] != null:
 					_spawn_cell_particles(x, y, board[y][x], 1)
 		for x in cols:
-			for y in range(BOARD_SIZE):
+			for y in range(board_size):
 				if board[y][x] != null:
 					_spawn_cell_particles(x, y, board[y][x], 1)
 
-		AudioManager.play("clear", -2.0)
-		if total >= 2 or combo >= 2:
-			AudioManager.play("combo", -3.0)
+		if total == 1:
+			AudioManager.play("clear_small", -2.0)
+		elif total <= 3:
+			AudioManager.play("clear_big", -2.0)
+		else:
+			AudioManager.play("clear_mega", -2.0)
+		AudioManager.play("combo", -3.5, 1.0 + 0.045 * float(mini(combo, 7)))
 		if total >= 4:
-			combo_text = "LEGENDARY COMBO!"
+			combo_text = "LEGENDARY! x%d" % mult
 			combo_color = Color(1.0, 0.82, 0.25)
 		elif total == 3:
-			combo_text = "BRILLIANT!"
+			combo_text = "BRILLIANT! x%d" % mult
 			combo_color = Color(1.0, 0.42, 0.48)
 		elif total == 2:
-			combo_text = "PERFECT!"
+			combo_text = "PERFECT! x%d" % mult
 			combo_color = Color(1.0, 0.58, 0.86)
 		elif combo >= 2:
-			combo_text = "COMBO " + str(combo)
+			combo_text = "COMBO x%d" % mult
 			combo_color = Color(0.55, 0.86, 1.0)
 		else:
-			combo_text = "GOOD!"
+			combo_text = "GOOD! x2"
 			combo_color = Color(0.58, 1.0, 0.64)
 		combo_time = BANNER_DURATION
 		var shake_amount: float = 5.0 + float(total) * 3.0
@@ -460,19 +590,71 @@ func _clear_lines() -> void:
 		shake_strength = minf(shake_amount, 18.0)
 
 		for y in rows:
-			for x in range(BOARD_SIZE):
+			for x in range(board_size):
 				board[y][x] = null
 		for x in cols:
-			for y in range(BOARD_SIZE):
+			for y in range(board_size):
 				board[y][x] = null
+
+		var empty_board := true
+		for y in range(board_size):
+			for x in range(board_size):
+				if board[y][x] != null:
+					empty_board = false
+					break
+			if not empty_board:
+				break
+		if empty_board:
+			_trigger_board_clear()
+
 		if score > best_score:
 			best_score = score
-			new_best_this_run = true
+			if not new_best_this_run:
+				new_best_this_run = true
+				AudioManager.play("highscore", -5.0)
+				_show_toast("NEW BEST!", Color(1.0, 0.86, 0.35), 1.8)
 			_save()
+		_unlock_toast("first_clear")
+		if combo >= 4:
+			_unlock_toast("combo_4")
+		if score >= 1000:
+			_unlock_toast("score_1000")
+		if score >= 5000:
+			_unlock_toast("score_5000")
 		if mode == "adventure" and not level_complete and score >= target_score:
 			_complete_level()
-	else:
-		combo = 0
+	elif combo > 0:
+		combo_grace -= 1
+		if combo_grace <= 0:
+			combo = 0
+			combo_grace = 0
+
+func _trigger_board_clear() -> void:
+	if board_clear_time > 0.0:
+		return
+	board_clear_time = 2.2
+	board_clear_bonus = BOARD_CLEAR_BONUS
+	score += BOARD_CLEAR_BONUS
+	board_clear_count += 1
+	if typeof(GameState) != TYPE_NIL:
+		GameState.add_board_clear()
+	var center := board_origin + Vector2(board_span, board_span) * 0.5
+	_spawn_burst(center, Color(1.0, 0.86, 0.35), 46, 520.0)
+	_spawn_burst(center, Color(0.55, 0.95, 1.0), 34, 380.0)
+	for i in range(4):
+		_spawn_burst(board_origin + Vector2((i % 2) * board_span, (i / 2) * board_span), Color(1.0, 0.80, 0.40), 18, 300.0)
+	AudioManager.play("board_clear", -1.0)
+	combo_text = ""
+	combo_time = 0.0
+	flash_time = FLASH_DURATION
+	flash_rows = []
+	flash_cols = []
+	shake_time = 0.5
+	shake_strength = 22.0
+	_unlock_toast("board_clear")
+	_advance_theme()
+	if typeof(GameState) != TYPE_NIL:
+		GameState.save_profile()
 
 func _check_game_over() -> bool:
 	if game_over or level_complete:
@@ -480,8 +662,8 @@ func _check_game_over() -> bool:
 	if current_shapes.is_empty():
 		return false
 	for cells in current_shapes:
-		for y in range(BOARD_SIZE):
-			for x in range(BOARD_SIZE):
+		for y in range(board_size):
+			for x in range(board_size):
 				if _can_place(cells, Vector2i(x, y)):
 					no_moves = false
 					return false
@@ -519,10 +701,12 @@ func _end_game() -> void:
 	percent_label.text = _percent_text(score)
 	trophy_display.visible = true
 	final_score_label.text = str(score)
-	best_score_label.text = "Best: " + str(best_score)
+	best_score_label.text = "Best %d   •   Lines %d   •   Combo x%d" % [best_score, run_lines, mini(run_best_combo + 1, 8)]
 	AudioManager.play("gameover", -2.0)
 	shake_time = SHAKE_DURATION
 	shake_strength = 10.0
+	if typeof(GameState) != TYPE_NIL:
+		GameState.record_game(score)
 	_save()
 
 func _complete_level() -> void:
@@ -546,6 +730,8 @@ func _complete_level() -> void:
 	AudioManager.play("clear", -3.0)
 	shake_time = SHAKE_DURATION
 	shake_strength = 8.0
+	if typeof(GameState) != TYPE_NIL:
+		GameState.record_game(score)
 	_save()
 
 func _stars_text(stars: int) -> String:
@@ -570,7 +756,7 @@ func _update_power_buttons() -> void:
 	gear_button.visible = not (game_over or level_complete)
 
 func _on_shuffle_pressed() -> void:
-	if game_over or shuffles_left <= 0:
+	if game_over or shuffles_left <= 0 or board_clear_time > 0.0:
 		return
 	shuffles_left -= 1
 	dragging_index = -1
@@ -591,7 +777,7 @@ func _on_shuffle_pressed() -> void:
 	_check_game_over()
 
 func _on_bomb_pressed() -> void:
-	if game_over or bombs_left <= 0:
+	if game_over or bombs_left <= 0 or board_clear_time > 0.0:
 		return
 	bomb_mode = not bomb_mode
 	AudioManager.play("click", -4.0)
@@ -606,13 +792,13 @@ func _detonate(cell: Vector2i) -> void:
 	bombs_left -= 1
 	bomb_mode = false
 	no_moves = false
-	for y in range(max(0, cell.y - 1), min(BOARD_SIZE, cell.y + 2)):
-		for x in range(max(0, cell.x - 1), min(BOARD_SIZE, cell.x + 2)):
+	for y in range(max(0, cell.y - 1), min(board_size, cell.y + 2)):
+		for x in range(max(0, cell.x - 1), min(board_size, cell.x + 2)):
 			if board[y][x] != null:
 				var col: Color = board[y][x]
 				board[y][x] = null
 				_spawn_cell_particles(x, y, col, 2)
-	var center := BOARD_ORIGIN + Vector2(float(cell.x) * PITCH + CELL * 0.5, float(cell.y) * PITCH + CELL * 0.5)
+	var center := board_origin + Vector2(float(cell.x) * pitch + block_px * 0.5, float(cell.y) * pitch + block_px * 0.5)
 	_spawn_burst(center, Color(1.0, 0.58, 0.18), 24, 320.0)
 	AudioManager.play("bomb", -1.0)
 	shake_time = SHAKE_DURATION
@@ -630,12 +816,12 @@ func _detonate(cell: Vector2i) -> void:
 	_check_game_over()
 
 func _point_to_cell(pos: Vector2) -> Vector2i:
-	var local := pos - BOARD_ORIGIN
+	var local := pos - board_origin
 	if local.x < 0.0 or local.y < 0.0:
 		return Vector2i(-1, -1)
-	var x := int(floor(local.x / PITCH))
-	var y := int(floor(local.y / PITCH))
-	if x < 0 or x >= BOARD_SIZE or y < 0 or y >= BOARD_SIZE:
+	var x := int(floor(local.x / pitch))
+	var y := int(floor(local.y / pitch))
+	if x < 0 or x >= board_size or y < 0 or y >= board_size:
 		return Vector2i(-1, -1)
 	return Vector2i(x, y)
 
@@ -644,7 +830,7 @@ func _point_to_cell(pos: Vector2) -> Vector2i:
 func _input(event: InputEvent) -> void:
 	if settings_panel.visible:
 		return
-	if game_over or level_complete:
+	if game_over or level_complete or board_clear_time > 0.0:
 		return
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -689,7 +875,7 @@ func _try_drop(pos: Vector2) -> void:
 	var i := dragging_index
 	var cells: Array = current_shapes[i]
 	var org: Vector2 = (pos - grab_offset)
-	var anchor := Vector2i(roundi((org.x - BOARD_ORIGIN.x) / PITCH), roundi((org.y - BOARD_ORIGIN.y) / PITCH))
+	var anchor := Vector2i(roundi((org.x - board_origin.x) / pitch), roundi((org.y - board_origin.y) / pitch))
 
 	if _can_place(cells, anchor):
 		var color: Color = shape_colors[i]
@@ -723,13 +909,13 @@ func _try_drop(pos: Vector2) -> void:
 func _shape_center(cells: Array, anchor: Vector2i) -> Vector2:
 	var sum := Vector2.ZERO
 	for c in cells:
-		sum += BOARD_ORIGIN + Vector2(float(anchor.x + c.x) * PITCH + CELL * 0.5, float(anchor.y + c.y) * PITCH + CELL * 0.5)
+		sum += board_origin + Vector2(float(anchor.x + c.x) * pitch + block_px * 0.5, float(anchor.y + c.y) * pitch + block_px * 0.5)
 	return sum / float(cells.size())
 
 # ---------- Particles ----------
 
 func _spawn_cell_particles(x: int, y: int, color: Color, count: int) -> void:
-	var center := BOARD_ORIGIN + Vector2(float(x) * PITCH + CELL * 0.5, float(y) * PITCH + CELL * 0.5)
+	var center := board_origin + Vector2(float(x) * pitch + block_px * 0.5, float(y) * pitch + block_px * 0.5)
 	for i in range(count):
 		var ang := rng.randf_range(-PI, 0.0)
 		var speed := rng.randf_range(70.0, 280.0)
@@ -783,19 +969,23 @@ func _draw() -> void:
 		draw_texture_rect(bg_tex, Rect2(Vector2.ZERO, sz), false)
 	else:
 		var bands := 48
+		var top := _theme_col("bg_top")
+		var bottom := _theme_col("bg_bottom")
 		for i in range(bands):
 			var f := float(i) / float(bands)
-			var col := BG_TOP.lerp(BG_BOTTOM, f)
+			var col := top.lerp(bottom, f)
 			draw_rect(Rect2(0.0, f * sz.y, sz.x, sz.y / float(bands) + 1.0), col, true)
 
+	var sparkle_col := _theme_col("sparkle")
 	for s in sparkles:
 		var a: float = 0.30 + 0.70 * abs(sin(Time.get_ticks_msec() / 400.0 + s[4]))
-		draw_circle(Vector2(s[0], s[1]), s[2], Color(1.0, 0.90, 1.0, s[5] * a))
+		draw_circle(Vector2(s[0], s[1]), s[2], Color(sparkle_col.r, sparkle_col.g, sparkle_col.b, s[5] * a))
 
 	# Glow behind board
+	var glow := _theme_col("glow")
 	for i in range(12):
 		var rad := 220.0 - float(i) * 16.0
-		draw_circle(Vector2(360, 600), rad, Color(0.45, 0.75, 1.0, 0.010))
+		draw_circle(Vector2(360, 600), rad, Color(glow.r, glow.g, glow.b, 0.014))
 
 	var offset := Vector2.ZERO
 	if shake_time > 0.0:
@@ -804,10 +994,10 @@ func _draw() -> void:
 	draw_set_transform(offset, 0.0, Vector2.ONE)
 
 	# Board panel with soft shadow and candy trim
-	var panel := Rect2(BOARD_ORIGIN - Vector2(16, 16), Vector2(BOARD_SPAN + 32.0, BOARD_SPAN + 32.0))
+	var panel := Rect2(board_origin - Vector2(16, 16), Vector2(board_span + 32.0, board_span + 32.0))
 	_round_rect(Rect2(panel.position + Vector2(0, 7), panel.size), Color(0, 0, 0, 0.28), 28.0)
-	_round_rect(Rect2(panel.position - Vector2(4, 4), panel.size + Vector2(8, 8)), GOLD_TRIM, 32.0)
-	_round_rect(panel, PANEL_COLOR, 28.0)
+	_round_rect(Rect2(panel.position - Vector2(4, 4), panel.size + Vector2(8, 8)), _theme_col("trim"), 32.0)
+	_round_rect(panel, _theme_col("panel"), 28.0)
 
 	_draw_board()
 	if flash_time > 0.0:
@@ -821,30 +1011,32 @@ func _draw() -> void:
 	_draw_floaters()
 	_draw_progress()
 	_draw_banner()
+	_draw_board_clear()
 	_draw_bomb_hint()
 	_draw_no_moves_hint()
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_crown_score()
 	_draw_place_msg()
+	_draw_toast()
 
 func _draw_board() -> void:
-	for y in range(BOARD_SIZE):
-		for x in range(BOARD_SIZE):
-			var p := BOARD_ORIGIN + Vector2(float(x) * PITCH, float(y) * PITCH)
-			var rect := Rect2(p, Vector2(CELL, CELL))
+	for y in range(board_size):
+		for x in range(board_size):
+			var p := board_origin + Vector2(float(x) * pitch, float(y) * pitch)
+			var rect := Rect2(p, Vector2(block_px, block_px))
 			if board[y][x] != null:
-				var pop_t: float = place_pops.get(y * BOARD_SIZE + x, -1.0)
+				var pop_t: float = place_pops.get(y * board_size + x, -1.0)
 				if pop_t >= 0.0:
 					var prog: float = clampf(pop_t / POP_DURATION, 0.0, 1.0)
 					var scale: float = 0.66 + 0.34 * _ease_out_back(prog)
-					var cell_size := Vector2(CELL, CELL) * scale
-					var cell_rect := Rect2(p + (Vector2(CELL, CELL) - cell_size) * 0.5, cell_size)
+					var cell_size := Vector2(block_px, block_px) * scale
+					var cell_rect := Rect2(p + (Vector2(block_px, block_px) - cell_size) * 0.5, cell_size)
 					_draw_cell(cell_rect, board[y][x])
 				else:
 					_draw_cell(rect, board[y][x])
 			else:
-				_round_rect(rect, EMPTY_COLOR, 10.0)
+				_round_rect(rect, _theme_col("empty"), 10.0)
 
 func _ease_out_back(p: float) -> float:
 	var c1 := 1.70158
@@ -856,23 +1048,23 @@ func _draw_flash() -> void:
 	var a: float = (flash_time / FLASH_DURATION) * 0.65
 	var col := Color(1, 1, 1, a)
 	for y in flash_rows:
-		var p := BOARD_ORIGIN + Vector2(0.0, float(y) * PITCH)
-		_round_rect(Rect2(p, Vector2(BOARD_SPAN - (PITCH - CELL), CELL)), col, 10.0)
+		var p := board_origin + Vector2(0.0, float(y) * pitch)
+		_round_rect(Rect2(p, Vector2(board_span - (pitch - block_px), block_px)), col, 10.0)
 	for x in flash_cols:
-		var p := BOARD_ORIGIN + Vector2(float(x) * PITCH, 0.0)
-		_round_rect(Rect2(p, Vector2(CELL, BOARD_SPAN - (PITCH - CELL))), col, 10.0)
+		var p := board_origin + Vector2(float(x) * pitch, 0.0)
+		_round_rect(Rect2(p, Vector2(block_px, board_span - (pitch - block_px))), col, 10.0)
 
 func _draw_ghost(org: Vector2) -> void:
 	var cells: Array = current_shapes[dragging_index]
-	var anchor := Vector2i(roundi((org.x - BOARD_ORIGIN.x) / PITCH), roundi((org.y - BOARD_ORIGIN.y) / PITCH))
+	var anchor := Vector2i(roundi((org.x - board_origin.x) / pitch), roundi((org.y - board_origin.y) / pitch))
 	var ok := _can_place(cells, anchor)
 	var col := Color(0.35, 0.95, 0.5, 0.45) if ok else Color(0.95, 0.35, 0.4, 0.45)
 	for c in cells:
 		var x: int = anchor.x + c.x
 		var y: int = anchor.y + c.y
-		if x >= 0 and x < BOARD_SIZE and y >= 0 and y < BOARD_SIZE:
-			var p := BOARD_ORIGIN + Vector2(float(x) * PITCH, float(y) * PITCH)
-			_round_rect(Rect2(p, Vector2(CELL, CELL)), col, 10.0)
+		if x >= 0 and x < board_size and y >= 0 and y < board_size:
+			var p := board_origin + Vector2(float(x) * pitch, float(y) * pitch)
+			_round_rect(Rect2(p, Vector2(block_px, block_px)), col, 10.0)
 
 func _draw_dock() -> void:
 	for i in range(current_shapes.size()):
@@ -880,14 +1072,14 @@ func _draw_dock() -> void:
 			continue
 		var r := _slot_rect(i)
 		_round_rect(Rect2(r.position + Vector2(0, 5), r.size), Color(0, 0, 0, 0.22), 20.0)
-		_round_rect(r, DOCK_COLOR, 20.0)
+		_round_rect(r, _theme_col("dock"), 20.0)
 		_draw_shape_at(current_shapes[i], _shape_dock_origin(i), shape_colors[i], 1.0)
 
 func _draw_shape_at(cells: Array, org: Vector2, color: Color, alpha: float) -> void:
 	var c2 := Color(color.r, color.g, color.b, alpha)
 	for c in cells:
-		var p := org + Vector2(float(c.x) * PITCH, float(c.y) * PITCH)
-		_draw_cell(Rect2(p, Vector2(CELL, CELL)), c2)
+		var p := org + Vector2(float(c.x) * pitch, float(c.y) * pitch)
+		_draw_cell(Rect2(p, Vector2(block_px, block_px)), c2)
 
 func _draw_particles() -> void:
 	for p in particles:
@@ -938,7 +1130,7 @@ func _draw_banner() -> void:
 	var w: float = font.get_string_size(combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var alpha: float = clampf(combo_time / 0.35, 0.0, 1.0)
 	var rise: float = (1.0 - clampf(combo_time / BANNER_DURATION, 0.0, 1.0)) * 14.0
-	var pos := Vector2((view_w - w) * 0.5, BOARD_ORIGIN.y + 258.0 - rise)
+	var pos := Vector2((view_w - w) * 0.5, board_origin.y + 258.0 - rise)
 	# chunky dark outline keeps the combo readable on any board colour
 	for ox in [-4, -2, 0, 2, 4]:
 		for oy in [-4, -2, 0, 2, 4]:
@@ -952,6 +1144,47 @@ func _draw_banner() -> void:
 	else:
 		draw_string(font, pos + Vector2(4, 5), combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.55 * alpha))
 		draw_string(font, pos, combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(combo_color.r, combo_color.g, combo_color.b, alpha))
+
+func _draw_board_clear() -> void:
+	if board_clear_time <= 0.0:
+		return
+	var view := get_viewport_rect().size
+	var alpha: float = clampf(board_clear_time / 0.55, 0.0, 1.0)
+	var t: float = 1.0 - clampf(board_clear_time / 2.2, 0.0, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 0.86, 0.35, 0.10 * alpha), true)
+	var center := board_origin + Vector2(board_span, board_span) * 0.5
+	for i in range(4):
+		var radius: float = board_span * (0.25 + t * 0.85 + float(i) * 0.11)
+		var a: float = alpha * (1.0 - clampf(t, 0.0, 1.0)) * (0.36 - float(i) * 0.07)
+		draw_circle(center, radius, Color(1.0, 0.88, 0.40, maxf(a, 0.0)))
+	var font := ThemeDB.fallback_font
+	var size := 62
+	var text := "BOARD CLEAR!"
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var pos := Vector2((view.x - w) * 0.5, board_origin.y + board_span * 0.52)
+	for ox in [-5, -3, 0, 3, 5]:
+		for oy in [-5, -3, 0, 3, 5]:
+			if ox == 0 and oy == 0:
+				continue
+			draw_string(font, pos + Vector2(ox, oy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.06, 0.05, 0.02, 0.9 * alpha))
+	draw_string(font, pos + Vector2(5, 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.60, 0.12, 0.95 * alpha))
+	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.96, 0.62, alpha))
+	var sub := "+%d BONUS" % board_clear_bonus
+	var sw: float = font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	draw_string(font, Vector2((view.x - sw) * 0.5, pos.y + 46.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 1, 1, 0.92 * alpha))
+
+func _draw_toast() -> void:
+	if toast_time <= 0.0 or toast_text == "":
+		return
+	var alpha: float = clampf(toast_time / 0.35, 0.0, 1.0)
+	var view := get_viewport_rect().size
+	var font := ThemeDB.fallback_font
+	var size := 26
+	var w: float = font.get_string_size(toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var pos := Vector2((view.x - w) * 0.5, 820.0)
+	_round_rect(Rect2(pos.x - 22.0, pos.y - 27.0, w + 44.0, 40.0), Color(0.05, 0.07, 0.16, 0.70 * alpha), 18.0)
+	draw_string(font, pos + Vector2(2, 2), toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.03, 0.04, 0.10, 0.75 * alpha))
+	draw_string(font, pos, toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(toast_color.r, toast_color.g, toast_color.b, alpha))
 
 func _draw_crown(center: Vector2, s: float, color: Color) -> void:
 	var pts := PackedVector2Array([
@@ -1009,7 +1242,7 @@ func _draw_bomb_hint() -> void:
 	if not bomb_mode:
 		return
 	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 140.0)
-	var outer := Rect2(BOARD_ORIGIN - Vector2(22, 22), Vector2(BOARD_SPAN + 44.0, BOARD_SPAN + 44.0))
+	var outer := Rect2(board_origin - Vector2(22, 22), Vector2(board_span + 44.0, board_span + 44.0))
 	draw_rect(outer, Color(1.0, 0.42, 0.30, 0.10 + 0.12 * pulse), false, 5.0)
 	var font := ThemeDB.fallback_font
 	var size := 24
@@ -1032,12 +1265,12 @@ func _draw_trophy() -> void:
 	var cx := 360.0
 	var cy := 130.0
 	var scale := 1.0 + 0.1 * sin(Time.get_ticks_msec() / 200.0)
-	draw_rect(Rect2(cx - 14 * scale, cy + 20 * scale, 28 * scale, 8 * scale), Color(1, 0.85, 0.2, 1), true, 3)
-	draw_rect(Rect2(cx - 18 * scale, cy + 8 * scale, 36 * scale, 14 * scale), Color(1, 0.85, 0.2, 1), true, 4)
-	draw_rect(Rect2(cx - 22 * scale, cy, 44 * scale, 8 * scale), Color(1, 0.85, 0.2, 1), true, 4)
-	draw_rect(Rect2(cx - 26 * scale, cy + 4 * scale, 6 * scale, 12 * scale), Color(1, 0.85, 0.2, 0.7), true, 3)
-	draw_rect(Rect2(cx + 20 * scale, cy + 4 * scale, 6 * scale, 12 * scale), Color(1, 0.85, 0.2, 0.7), true, 3)
-	draw_rect(Rect2(cx - 10 * scale, cy + 2 * scale, 20 * scale, 4 * scale), Color(1, 1, 1, 0.4), true, 2)
+	draw_rect(Rect2(cx - 14 * scale, cy + 20 * scale, 28 * scale, 8 * scale), Color(1, 0.85, 0.2, 1), true)
+	draw_rect(Rect2(cx - 18 * scale, cy + 8 * scale, 36 * scale, 14 * scale), Color(1, 0.85, 0.2, 1), true)
+	draw_rect(Rect2(cx - 22 * scale, cy, 44 * scale, 8 * scale), Color(1, 0.85, 0.2, 1), true)
+	draw_rect(Rect2(cx - 26 * scale, cy + 4 * scale, 6 * scale, 12 * scale), Color(1, 0.85, 0.2, 0.7), true)
+	draw_rect(Rect2(cx + 20 * scale, cy + 4 * scale, 6 * scale, 12 * scale), Color(1, 0.85, 0.2, 0.7), true)
+	draw_rect(Rect2(cx - 10 * scale, cy + 2 * scale, 20 * scale, 4 * scale), Color(1, 1, 1, 0.4), true)
 
 # ---------- UI / persistence ----------
 
@@ -1077,7 +1310,15 @@ func _on_restart() -> void:
 	new_best_badge.visible = false
 	score = 0
 	combo = 0
+	combo_grace = 0
 	lines_total = 0
+	run_lines = 0
+	run_blocks = 0
+	run_best_combo = 0
+	board_clear_time = 0.0
+	board_clear_count = 0
+	toast_time = 0.0
+	toast_text = ""
 	time_left = 180.0
 	flash_time = 0.0
 	bombs_left = 1
@@ -1113,7 +1354,7 @@ func _on_home() -> void:
 		get_tree().change_scene_to_file("res://scenes/Home.tscn")
 
 func _open_settings() -> void:
-	if game_over or level_complete:
+	if game_over or level_complete or board_clear_time > 0.0:
 		return
 	AudioManager.play("click", -4.0)
 	settings_panel.visible = true
@@ -1126,6 +1367,7 @@ func _close_settings() -> void:
 func _refresh_settings_buttons() -> void:
 	settings_sound_button.text = "Sound: ON" if AudioManager.enabled else "Sound: OFF"
 	settings_music_button.text = "Music: ON" if (AudioManager.music_enabled and AudioManager.enabled) else "Music: OFF"
+	settings_theme_button.text = _theme_label()
 
 func _toggle_sound() -> void:
 	var on := AudioManager.toggle_enabled()
@@ -1150,9 +1392,9 @@ func _on_settings_home() -> void:
 func _maybe_place_msg(cells: Array, anchor: Vector2i) -> void:
 	var corners := [
 		Vector2i(0, 0),
-		Vector2i(BOARD_SIZE - 1, 0),
-		Vector2i(0, BOARD_SIZE - 1),
-		Vector2i(BOARD_SIZE - 1, BOARD_SIZE - 1),
+		Vector2i(board_size - 1, 0),
+		Vector2i(0, board_size - 1),
+		Vector2i(board_size - 1, board_size - 1),
 	]
 	for c in cells:
 		var p: Vector2i = anchor + c

@@ -1,9 +1,9 @@
 # GridBloom: Block Puzzle
 
-Original 10x10 block puzzle game built with Godot 4.x / GDScript.
+Original 10x10 + 8x8 block puzzle game built with Godot 4.x / GDScript.
 Android portrait, offline, original code, visuals, sound effects and music.
 
-**Version 1.2.1 — Bloom Candy** 🍬
+**Version 1.3.0 — Bloom Candy** 🍬
 
 ## Current Status (verified)
 
@@ -11,14 +11,17 @@ Android portrait, offline, original code, visuals, sound effects and music.
 |------|--------|
 | Godot import (headless) | ✅ No errors |
 | Home / game scene run | ✅ No errors |
-| Logic tests (19 checks) | ✅ 19/19 PASS |
-| Classic / Time / Daily modes | ✅ Implemented |
+| Logic tests (28 checks) | ✅ 28/28 PASS |
+| Classic 10x10 / 8x8 / Time / Daily modes | ✅ Implemented |
 | Adventure mode (96 levels) | ✅ Implemented |
 | Loading splash screen | ✅ Implemented |
 | Best score + adventure progress save/load | ✅ Implemented |
-| Original sound effects | ✅ 12 synthesized WAVs |
+| Stats + achievements + daily streak | ✅ Implemented |
+| Original sound effects | ✅ 20 synthesized WAVs |
 | Bloom Candy music | ✅ 32s original loop |
-| Bloom Candy theme | ✅ Blue gradient, candy blocks, sparkles |
+| Six original themes + auto rotation | ✅ Implemented |
+| Board-clear event + 300 bonus | ✅ Implemented |
+| Combo x2–x8 multiplier | ✅ Implemented |
 | Animations (pop, confetti, combo, shake, sparkles) | ✅ Implemented |
 | Power-ups (Bomb, Shuffle) | ✅ Implemented |
 | In-game crown score + gear pause menu | ✅ Implemented |
@@ -30,14 +33,16 @@ Android portrait, offline, original code, visuals, sound effects and music.
 ## How to play
 
 1. Open the project in Godot 4.x and press **F5**, or install the APK.
-2. Choose **Adventure**, **Classic**, **3-Minute** or **Daily**.
-3. Drag a shape from the bottom slots onto the 10x10 board.
-4. Fill a full row or column to clear it. Score: 10/cell, 100/line,
-   combo & simultaneous bonuses.
-5. Stuck? Use **Bomb** (tap a cell to blast 3x3) or **Shuffle** (new pieces).
+2. Choose **Adventure**, **Classic**, **Classic 8x8**, **3-Minute** or **Daily**.
+3. Drag a shape from the bottom slots onto the board.
+4. Fill a full row or column to clear it. Score: 10/cell, 100/line × combo
+   multiplier (x2–x8), plus simultaneous-clear bonuses.
+5. Clear the whole board for a **BOARD CLEAR!** 300-point bonus and a theme
+   switch (when Auto themes are on).
+6. Stuck? Use **Bomb** (tap a cell to blast 3x3) or **Shuffle** (new pieces).
    One free use of each per game. If no move fits but a power-up is left,
    the game waits for you instead of ending.
-6. Game over panel offers "Play Again" and "Home".
+7. Game over panel offers "Play Again" and "Home".
 
 **Adventure:** 96 levels on an 8x12 map. Each level has a target score and
 awards 1–3 stars. Clear a level to unlock the next one; progress and stars
@@ -45,6 +50,18 @@ are saved to `user://adventure.json`.
 
 Sound and music can be muted separately on the Home screen; both settings are
 saved to `user://settings.cfg`.
+
+## Seasonal Bloom Edition (v1.3)
+
+- **Board clear** celebration: 300 bonus, input lock, flash, burst, sound
+- **8x8 Classic** mode beside the original 10x10 board
+- **Six original themes** with smooth cross-fade and auto-rotate
+- **Combo x2–x8** multiplier with a three-placement window
+- Distinct clear-size, board-clear, theme, high-score and daily SFX
+- **Stats + 7 achievements** and a Home Stats panel
+- **Daily Bloom** streak (once per calendar day)
+- Theme picker in the pause menu and Home settings
+- New `user://profile.json` while old save files keep their keys
 
 ## Bloom Candy Edition (v1.2)
 
@@ -76,22 +93,26 @@ Expected output: `TESTS_DONE failures=0`.
 
 - `project.godot` — project config (720x1280 portrait, GL Compatibility)
 - `scenes/Loading.tscn` — blue splash with rotating candy blocks
-- `scenes/Home.tscn` — blue menu + Adventure/Classic/Daily + settings
+- `scenes/Home.tscn` — menu + Adventure/Classic/Classic 8x8/Daily + Stats/Settings
 - `scenes/Adventure.tscn` — 96-level adventure map
-- `scenes/Main.tscn` — game board, HUD, game-over and level-complete panels
-- `scripts/home.gd` — menu logic, sparkles and decorations
+- `scenes/Main.tscn` — game board, HUD, pause, game-over and level panels
+- `scripts/home.gd` — menu logic, stats panel, theme picker and decorations
 - `scripts/adventure.gd` — level map, locks, stars and level start
 - `scripts/loading.gd` — splash animation and auto-advance
-- `scripts/main.gd` — board logic, scoring, power-ups, combo and panels
+- `scripts/main.gd` — board logic, scoring, combo, themes, board clear, panels
+- `scripts/bloom_themes.gd` — six original colour palettes
 - `scripts/audio_manager.gd` — autoload: SFX pool, looping music, mute settings
-- `scripts/game_state.gd` — autoload: selected mode/level + adventure progress
-- `assets/audio/` — 12 original WAV effects + 32s Bloom Candy loop
+- `scripts/game_state.gd` — autoload: modes, adventure, stats, themes, daily
+- `assets/audio/` — 20 original WAV effects + 32s Bloom Candy loop
 - `assets/images/` — original logo, background and launcher icons
 - `tools/make_sfx.py` — regenerates all sound effects
 - `tools/make_music_v12.py` — regenerates the Bloom Candy music loop
 - `tools/make_xmas.ps1` — regenerates the Christmas background/logo/icons
 - `tools/make_icon.ps1` — regenerates the original logo/icons
-- `tests/` — headless logic + audio tests
+- `tests/` — headless logic + audio tests (28 checks)
+- `AI_AUDIT.md` — feature-gap audit with severity and evidence
+- `IMPLEMENTATION_STATUS.md` — what shipped, what is blocked
+- `CHANGELOG.md` — version history
 - `RELEASING.md` — version, Git tag/branch and Play Store release process
 - `tools/bump_version.ps1` — updates version name/code in all required files
 - `COMPETITOR_ANALYSIS.md` — online research + v1/v1.1/v2 roadmap

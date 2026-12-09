@@ -207,6 +207,15 @@ offset_bottom = 530.0
 theme_override_font_sizes/font_size = 30
 text = "Home"
 
+[node name="ThemeButton" type="Button" parent="SettingsPanel/Card"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 556.0
+offset_right = 480.0
+offset_bottom = 626.0
+theme_override_font_sizes/font_size = 26
+text = "Theme: Auto"
+
 [node name="GameOverPanel" type="Control" parent="."]
 visible = false
 layout_mode = 1

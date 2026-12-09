@@ -10,8 +10,9 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 | v1.0.0 | 1 | Classic | Archive (tag `v1.0.0`) |
 | v1.1.0 | 2 | Christmas | Tag `v1.1.0`, branch `season/christmas-v1.1` |
 | v1.2.0 | 3 | Bloom Candy (first build) | Tag `v1.2.0` (superseded) |
-| v1.2.1 | 4 | Bloom Candy polish (HUD, pause, trophy, corner) | Abhi (branch `release/v1.2.0`) |
-| v1.3.0 | 5 | Next feature | Aage |
+| v1.2.1 | 4 | Bloom Candy polish (HUD, pause, trophy, corner) | Tag `v1.2.1` |
+| v1.3.0 | 5 | Seasonal Bloom: board clear, 6 themes, combo x2–x8, stats, 8x8 | Current (branch `release/v1.3.0`) |
+| v1.4.0 | 6 | Next feature | Aage |
 
 **Rules:**
 
@@ -22,12 +23,15 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 5. Save files ke keys kabhi mat badlo:
    - `user://savegame.json` → `best_score`
    - `user://settings.cfg` → `audio/enabled`, `audio/music`
+   - `user://adventure.json` → `unlocked`, `stars`
+   - `user://profile.json` → stats, theme, achievements, daily (v1.3+)
 
 ## 2. Git model
 
 - `main` — latest released code (abhi Christmas v1.1 hai).
 - `season/christmas-v1.1` — Christmas ka frozen snapshot. Emergency fix yahan.
-- `release/v1.2.0` — Bloom Candy + Adventure ka kaam (current).
+- `release/v1.2.0` — Bloom Candy + Adventure ka kaam.
+- `release/v1.3.0` — Seasonal Bloom gameplay upgrade (current).
 - Tags — har released build ka permanent point.
 
 ### Current tags (already pushed)
@@ -36,6 +40,9 @@ Ek hi app: `com.gridbloom.blockpuzzle`. Theme badalne ke liye naya app nahi,
 git tag --list
 # v1.0.0
 # v1.1.0
+# v1.2.0
+# v1.2.1
+# v1.3.0
 ```
 
 ### Christmas me fix karna ho
@@ -64,7 +71,7 @@ git push origin main release/v1.2.0 v1.2.0
 
 ## 3. Godot: version kahan-kahan badalta hai
 
-Version **4 jagah** hai. Sabko ek saath badlo (ya `tools/bump_version.ps1` use karo):
+Version **5 jagah** hai. Sabko ek saath badlo (ya `tools/bump_version.ps1` use karo):
 
 | File | Kya badalna hai |
 |------|-----------------|
